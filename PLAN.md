@@ -85,6 +85,13 @@ No photos or places yet.
 - Thumbnail grid in the entry editor: reorder (drag), delete, caption
 - Per-photo badge: local only vs uploaded
 
+- position: the photo's order within its entry. It is what the plan calls order (PLAN.md:72), most likely renamed because ORDER is a SQL reserved word. It backs the drag-to-reorder thumbnail grid in Phase 3 and decides the sequence photos appear in the published post. listPhotosByEntryId sorts by position, id, so ties fall back to insertion order.
+- local_uri: the on-device file from the image picker. It lets drafts work offline and gives the thumbnail grid something to show before upload.
+- remote_url: the R2 URL, filled in after upload. This is what goes into the markdown at publish. Null vs. set also drives the "local only vs uploaded" badge, so there is no separate status column.
+- caption: the per-photo blurb. In v1 each photo is appended right after its blurb (PLAN.md:143).
+- entry_id: the owning entry, with ON DELETE CASCADE so deleting an entry removes its photos.
+- created_at: bookkeeping only; nothing in the plan depends on it.
+
 **Done when:** attach 10 photos to an entry, see them uploaded, R2 URLs load in a browser.
 
 ## Phase 4 — Places (~half a day)

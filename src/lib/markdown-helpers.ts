@@ -1,5 +1,6 @@
 // Parsers and helpers for handling text and markdown
 import YAML, { Document, Scalar, stringify, YAMLSeq } from "yaml";
+import { CreateEntryInput, Trip } from "./db";
 
 export function titleToSlug(title: string): string {
   return title
@@ -42,6 +43,36 @@ export function parseMarkdownHeading(contents: string): HeaderKeysT {
     throw new Error("frontmatterMatch failed");
   }
   return YAML.parse(frontmatterMatch[1]);
+}
+
+export function generateHeaderKeys(
+  entry: CreateEntryInput,
+  trip: Trip,
+): HeaderKeysT {
+  let headerKeys: HeaderKeysT = {
+    title: entry.title,
+    date: entry.date,
+    draft: entry.draft ? "true" : "false",
+    tags: [entry.title],
+  };
+
+  if (trip) {
+    headerKeys["tags"].push(trip.display_name);
+  }
+
+  if (entry.tags && entry.tags.length > 0) {
+    headerKeys["tags"].concat(entry.tags);
+  }
+
+  if (entry.difficulty) {
+    headerKeys["difficulty"] = entry.difficulty;
+  }
+
+  if (entry.rating) {
+    headerKeys["rating"] = entry.rating;
+  }
+
+  return headerKeys;
 }
 
 export function generateMarkdownHeading(metadata: HeaderKeysT): string {

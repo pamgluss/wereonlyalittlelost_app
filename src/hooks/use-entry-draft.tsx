@@ -15,10 +15,11 @@ import {
 } from "@/constants/blog";
 import { getCredential } from "@/lib/credentials";
 import { createCommitWithFiles, GitHubFile } from "@/lib/github";
+import { addPhoto } from "@/lib/lib-photo";
 import {
+  generateHeaderKeys,
   generateMarkdownHeading,
   getLocalImagePathsFromMarkdown,
-  HeaderKeysT,
   titleToSlug,
 } from "@/lib/markdown-helpers";
 import {
@@ -44,7 +45,8 @@ type Actions =
   | "change_draft_status"
   | "edit_body_markdown"
   | "append_image_to_markdown"
-  | "add_image_to_state_map"
+  | "add_image_metadata"
+  | "update_image_metadata"
   | "set_trip_details"
   | "set_is_post_creating"
   | "set_branch_url"
@@ -55,9 +57,12 @@ type FormAction = {
   value: any;
 };
 
-type ImageMapT = {
-  // filepath: fileURI
-  [key: string]: string;
+type ImageMetadata = {
+  path: string; // /images/trip/filename.png
+  uri: string; // local filepath
+  remote_url?: string; // r2 destination
+  width: number;
+  height: number;
 };
 
 type EntryDraftState = {
@@ -66,7 +71,7 @@ type EntryDraftState = {
   trip: Trip | null;
   branchUrl: string;
   creatingPost: boolean;
-  imageMap: Partial<ImageMapT>;
+  images: ImageMetadata[];
 };
 
 // What consumers get back from useEntryDraft()
@@ -188,13 +193,18 @@ export function userEntryReducer(
         branchUrl: action.value,
       };
     }
-    case "add_image_to_state_map": {
+    case "add_image_metadata": {
+      const images = state.images;
+      images.push(action.value);
       return {
         ...state,
-        imageMap: {
-          ...state.imageMap,
-          [action.value[0]]: action.value[1],
-        },
+        images,
+      };
+    }
+    case "update_image_metadata": {
+      return {
+        ...state,
+        images: action.value,
       };
     }
   }
@@ -220,7 +230,7 @@ function initState(trip_id: number): EntryDraftState {
     trip: null,
     branchUrl: "",
     creatingPost: false,
-    imageMap: {},
+    images: [],
   };
 }
 
@@ -236,6 +246,40 @@ export function EntryDraftProvider({
   children: ReactNode;
 }) {
   const [state, dispatch] = useReducer(userEntryReducer, initState(tripId));
+
+  const dispatchNewImageData = (
+    assets: ImagePicker.ImagePickerAsset[],
+  ): void => {
+    assets.forEach((asset) => {
+      const path = `images/${asset.fileName}`;
+      dispatch({ type: "append_image_to_markdown", value: path });
+      //TODO: grab the returned URI (asset.uri) and copy or move it to a new path with your custom filename using expo-file-system
+      const newImage: ImageMetadata = {
+        path,
+        uri: asset.uri,
+        width: asset.width,
+        height: asset.height,
+      };
+
+      dispatch({ type: "add_image_metadata", value: newImage });
+    });
+  };
+
+  const dispatchSaveR2UploadURL = (path: string, url: string): void => {
+    // Copy the state
+    const stateImagesCopy = state.images;
+
+    // find the existing image
+    const existingImage = stateImagesCopy.find((image) => {
+      return image.path === path;
+    });
+
+    if (!existingImage) return; // nothing to do
+
+    existingImage.remote_url = url;
+
+    dispatch({ type: "update_image_metadata", value: stateImagesCopy });
+  };
 
   // Copied wholesale from the expo docs
   const pickImageFromGallery = async () => {
@@ -262,24 +306,19 @@ export function EntryDraftProvider({
       quality: 1,
     });
 
-    if (!result.canceled) {
-      let fileName = result.assets[0].fileName;
-      const fileURI = result.assets[0].uri;
+    if (result.canceled) return;
 
-      if (!fileName || !fileURI) {
-        Alert.alert(
-          "File metadata missing",
-          "Result did not have filename or file URI.",
-        );
-        return;
-      }
-      fileName = `images/${result.assets[0].fileName}`;
-      dispatch({ type: "append_image_to_markdown", value: fileName });
-      //TODO: grab the returned URI (asset.uri) and copy or move it to a new path with your custom filename using expo-file-system
-
-      //Save a map of image paths (for the markdown) to image URIs (for the upload) so that we know what to upload when the post is submitted
-      dispatch({ type: "add_image_to_state_map", value: [fileName, fileURI] });
+    const assets = result.assets;
+    if (assets.length < 1) {
+      Alert.alert(
+        "You need to pick an image",
+        "Result did not have any assets.",
+      );
+      return;
     }
+
+    //Save a map of image paths (for the markdown) to image URIs (for the upload) so that we know what to upload when the post is submitted
+    dispatchNewImageData(assets);
   };
 
   const submitPost = async () => {
@@ -304,30 +343,7 @@ export function EntryDraftProvider({
     dispatch({ type: "edit_slug", value: entrySlug });
 
     // First construct the markdown header
-    let headerKeys: HeaderKeysT = {
-      title: state.entry.title,
-      date: state.entry.date,
-      draft: state.entry.draft ? "true" : "false",
-      tags: [state.entry.title],
-    };
-
-    // Always tag the post with the trip its associated with
-    if (state.trip) {
-      headerKeys["tags"].push(trip.display_name);
-    }
-
-    if (state.entry.tags && state.entry.tags.length > 0) {
-      headerKeys["tags"].concat(state.entry.tags);
-    }
-
-    if (state.entry.difficulty) {
-      headerKeys["difficulty"] = state.entry.difficulty;
-    }
-
-    if (state.entry.rating) {
-      headerKeys["rating"] = state.entry.rating;
-    }
-
+    const headerKeys = generateHeaderKeys(state.entry, state.trip);
     const headerMarkdown = generateMarkdownHeading(headerKeys);
 
     // Second, append the input markdown
@@ -352,9 +368,12 @@ export function EntryDraftProvider({
       // Fourth, upload the images to r2 and get the r2 URLs
       const uploadPromises = matches.map(async (match) => {
         const key = formatR2KeyFromPath(match, trip.slug);
-        // We already know imageMap[match] is valid from
+        // Match is the path, search the state
+        const matchedImage = state.images.find((image) => {
+          return image.path === match;
+        });
         const buffer = new Uint8Array(
-          await new File(state.imageMap[match] ?? "").arrayBuffer(),
+          await new File(matchedImage?.uri ?? "").arrayBuffer(),
         );
         return uploadToR2({
           accessKeyId,
@@ -377,6 +396,8 @@ export function EntryDraftProvider({
       );
 
       matches.forEach((path, index) => {
+        dispatchSaveR2UploadURL(path, r2PublicUrls[index]);
+
         editedMarkdown = editedMarkdown.replace(
           `/${path}`,
           r2PublicUrls[index],
@@ -395,7 +416,7 @@ export function EntryDraftProvider({
     }
 
     try {
-      await createEntry({
+      const entryResult = await createEntry({
         trip_id: trip.id,
         slug: entrySlug,
         title: headerKeys.title,
@@ -407,8 +428,19 @@ export function EntryDraftProvider({
         body_markdown: encodedMarkdown,
         writer_source: "app",
       });
+
+      const createImagesPromises = state.images.map((image, index) => {
+        return addPhoto({
+          entry_id: entryResult.id,
+          local_uri: image.uri,
+          remote_url: image.remote_url,
+          position: index,
+        });
+      });
+
+      await Promise.all(createImagesPromises);
     } catch (err) {
-      Alert.alert("Error saving post to DB", JSON.stringify(err));
+      Alert.alert("Error saving to DB", JSON.stringify(err));
       dispatch({ type: "set_is_post_creating", value: false });
       return;
     }
