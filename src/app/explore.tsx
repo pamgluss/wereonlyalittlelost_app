@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Image,
   Linking,
   Pressable,
   ScrollView,
@@ -13,9 +14,9 @@ import { ThemedView } from "@/components/themed-view";
 import { BLOG_BASE_BRANCH, BLOG_OWNER, BLOG_REPO } from "@/constants/blog";
 import { BottomTabInset, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { styles as sharedStyles } from "@/styles/styles";
 import { getCredential } from "@/lib/credentials";
 import { createCommitWithFiles } from "@/lib/github";
+import { getLastUploadedPhotos, Photo } from "@/lib/lib-photo";
 import {
   PLACEHOLDER_PNG_BASE64,
   PLACEHOLDER_PNG_BYTES,
@@ -27,6 +28,7 @@ import {
   R2_PUBLIC_URL_BASE,
   uploadToR2,
 } from "@/lib/r2";
+import { styles as sharedStyles } from "@/styles/styles";
 
 type RunState = "idle" | "running" | "success" | "error";
 
@@ -49,6 +51,9 @@ export default function ScratchScreen() {
   const [placesState, setPlacesState] = useState<RunState>("idle");
   const [placesResults, setPlacesResults] = useState<Place[]>([]);
   const [placesError, setPlacesError] = useState<string | null>(null);
+
+  const [photosLimit, setPhotosLimit] = useState("3");
+  const [photosState, setPhotosState] = useState<Photo[]>([]);
 
   async function runGithubTest() {
     setGithubState("running");
@@ -166,6 +171,12 @@ export default function ScratchScreen() {
       setPlacesError(err instanceof Error ? err.message : String(err));
       setPlacesState("error");
     }
+  }
+
+  async function fetchPhotosFromDB() {
+    const photos = await getLastUploadedPhotos(photosLimit);
+    console.log(photos);
+    setPhotosState(photos);
   }
 
   const contentPaddingBottom = insets.bottom + BottomTabInset + Spacing.four;
@@ -381,6 +392,51 @@ export default function ScratchScreen() {
               </ThemedText>
             </ThemedView>
           )}
+        </ThemedView>
+        <ThemedView style={styles.section}>
+          <ThemedText type="smallBold">Photos</ThemedText>
+
+          <TextInput
+            inputMode="numeric"
+            value={photosLimit}
+            onChangeText={setPhotosLimit}
+            placeholderTextColor={theme.textSecondary}
+            style={[
+              styles.input,
+              {
+                borderColor: theme.backgroundElement,
+                color: theme.text,
+                backgroundColor: theme.backgroundElement,
+              },
+            ]}
+          />
+
+          <Pressable
+            onPress={fetchPhotosFromDB}
+            disabled={placesState === "running"}
+            style={({ pressed }) => [
+              styles.button,
+              { backgroundColor: "#208AEF" },
+              pressed && styles.pressed,
+              placesState === "running" && styles.disabled,
+            ]}
+          >
+            <ThemedText type="smallBold" style={styles.buttonLabel}>
+              Fetch Photos from DB
+            </ThemedText>
+          </Pressable>
+
+          {photosState.map((photo) => {
+            return (
+              <Image
+                key={photo.id}
+                source={{
+                  uri: String(photo.local_uri),
+                }}
+                style={{ width: 200, height: 200 }}
+              />
+            );
+          })}
         </ThemedView>
       </ThemedView>
     </ScrollView>

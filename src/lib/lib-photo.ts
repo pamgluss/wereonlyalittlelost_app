@@ -20,6 +20,13 @@ export type InputPhoto = {
 };
 
 // Photo helpers
+export async function getLastUploadedPhotos(limit: string): Promise<Photo[]> {
+  const db = await getDb();
+  return db.getAllAsync<Photo>(
+    "SELECT * FROM photos ORDER BY position, id LIMIT ?",
+    limit,
+  );
+}
 
 export async function listPhotosByEntryId(entryId: number): Promise<Photo[]> {
   const db = await getDb();

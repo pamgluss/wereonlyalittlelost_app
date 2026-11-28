@@ -473,8 +473,6 @@ export function EntryDraftProvider({
       return;
     }
 
-    console.log(state);
-
     dispatch({ type: "set_is_post_creating", value: false });
   };
 
