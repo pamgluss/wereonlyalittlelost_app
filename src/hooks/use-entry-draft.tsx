@@ -20,6 +20,7 @@ import {
   generateHeaderKeys,
   generateMarkdownHeading,
   getLocalImagePathsFromMarkdown,
+  imageFileToMarkdownImage,
   titleToSlug,
 } from "@/lib/markdown-helpers";
 import {
@@ -44,9 +45,11 @@ type Actions =
   | "edit_rating"
   | "change_draft_status"
   | "edit_body_markdown"
+  | "insert_image_in_body_markdown"
   | "append_image_to_markdown"
   | "add_image_metadata"
   | "update_image_metadata"
+  | "text_input_selection_update"
   | "set_trip_details"
   | "set_is_post_creating"
   | "set_branch_url"
@@ -72,6 +75,7 @@ type EntryDraftState = {
   branchUrl: string;
   creatingPost: boolean;
   images: ImageMetadata[];
+  cursorPosition: number;
 };
 
 // What consumers get back from useEntryDraft()
@@ -159,8 +163,25 @@ export function userEntryReducer(
         },
       };
     }
+    case "insert_image_in_body_markdown": {
+      let bodyMarkdownCopy = state.entry.body_markdown ?? "";
+      const markdownForImage = `\n${imageFileToMarkdownImage(action.value)}\n`;
+      bodyMarkdownCopy =
+        bodyMarkdownCopy.slice(0, state.cursorPosition) +
+        markdownForImage +
+        bodyMarkdownCopy.slice(state.cursorPosition);
+
+      return {
+        ...state,
+        entry: {
+          ...state.entry,
+          body_markdown: bodyMarkdownCopy,
+        },
+        cursorPosition: (state.cursorPosition += markdownForImage.length),
+      };
+    }
     case "append_image_to_markdown": {
-      const markdownImage = `![image](/${action.value})`;
+      const markdownImage = imageFileToMarkdownImage(action.value);
       return {
         ...state,
         entry: {
@@ -207,6 +228,12 @@ export function userEntryReducer(
         images: action.value,
       };
     }
+    case "text_input_selection_update": {
+      return {
+        ...state,
+        cursorPosition: Number(action.value),
+      };
+    }
   }
 }
 
@@ -231,6 +258,7 @@ function initState(trip_id: number): EntryDraftState {
     branchUrl: "",
     creatingPost: false,
     images: [],
+    cursorPosition: 0,
   };
 }
 
@@ -251,8 +279,15 @@ export function EntryDraftProvider({
     assets: ImagePicker.ImagePickerAsset[],
   ): void => {
     assets.forEach((asset) => {
+      if (!asset.fileName) return;
+
+      dispatch({
+        type: "insert_image_in_body_markdown",
+        value: asset.fileName,
+      });
+
       const path = `images/${asset.fileName}`;
-      dispatch({ type: "append_image_to_markdown", value: path });
+
       //TODO: grab the returned URI (asset.uri) and copy or move it to a new path with your custom filename using expo-file-system
       const newImage: ImageMetadata = {
         path,
@@ -263,6 +298,22 @@ export function EntryDraftProvider({
 
       dispatch({ type: "add_image_metadata", value: newImage });
     });
+  };
+
+  const dispatchInsertImageInMarkdown = (fileName: string) => {
+    let bodyMarkdownCopy = state.entry.body_markdown ?? "";
+    const markdownForImage = `\n${imageFileToMarkdownImage(fileName)}\n`;
+    bodyMarkdownCopy =
+      bodyMarkdownCopy.slice(0, state.cursorPosition) +
+      markdownForImage +
+      bodyMarkdownCopy.slice(state.cursorPosition);
+
+    dispatch({ type: "edit_body_markdown", value: bodyMarkdownCopy });
+    dispatch({
+      type: "text_input_selection_update",
+      value: (state.cursorPosition += markdownForImage.length),
+    });
+    console.log(state.cursorPosition);
   };
 
   const dispatchSaveR2UploadURL = (path: string, url: string): void => {
@@ -301,7 +352,10 @@ export function EntryDraftProvider({
 
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
-      allowsEditing: true,
+      // allowsEditing: true,
+      // TODO: Not compatible with allowsEditing, needs a follow up to allow
+      // selecting multiple + editing assets after
+      allowsMultipleSelection: true,
       aspect: [4, 3],
       quality: 1,
     });
