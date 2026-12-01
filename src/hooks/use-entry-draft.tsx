@@ -34,6 +34,7 @@ import {
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { Alert } from "react-native";
+// import ImageCropPicker from "react-native-image-crop-picker";
 
 // Reducer function
 type Actions =
@@ -275,45 +276,48 @@ export function EntryDraftProvider({
 }) {
   const [state, dispatch] = useReducer(userEntryReducer, initState(tripId));
 
-  const dispatchNewImageData = (
+  const dispatchNewImageData = async (
     assets: ImagePicker.ImagePickerAsset[],
-  ): void => {
-    assets.forEach((asset) => {
+  ): Promise<void> => {
+    assets.forEach(async (asset) => {
       if (!asset.fileName) return;
+
+      let croppedAsset = asset;
+
+      // TODO: Re-enable this when we have a proper dev build
+      // and aren't using expo go
+      // try {
+      //   ImageCropPicker.openCropper({
+      //     path: asset.uri,
+      //     mediaType: "photo",
+      //     freeStyleCropEnabled: true,
+      //     width: asset.width,
+      //     height: asset.height,
+      //   }).then((image) => {
+      //     console.log(image);
+      //     croppedAsset.uri = image.path;
+      //     croppedAsset.width = image.width;
+      //     croppedAsset.height = image.height;
+      //   });
+      // } catch (error) {}
 
       dispatch({
         type: "insert_image_in_body_markdown",
-        value: asset.fileName,
+        value: croppedAsset.fileName,
       });
 
-      const path = `images/${asset.fileName}`;
+      const path = `images/${croppedAsset.fileName}`;
 
       //TODO: grab the returned URI (asset.uri) and copy or move it to a new path with your custom filename using expo-file-system
       const newImage: ImageMetadata = {
         path,
-        uri: asset.uri,
-        width: asset.width,
-        height: asset.height,
+        uri: croppedAsset.uri,
+        width: croppedAsset.width,
+        height: croppedAsset.height,
       };
 
       dispatch({ type: "add_image_metadata", value: newImage });
     });
-  };
-
-  const dispatchInsertImageInMarkdown = (fileName: string) => {
-    let bodyMarkdownCopy = state.entry.body_markdown ?? "";
-    const markdownForImage = `\n${imageFileToMarkdownImage(fileName)}\n`;
-    bodyMarkdownCopy =
-      bodyMarkdownCopy.slice(0, state.cursorPosition) +
-      markdownForImage +
-      bodyMarkdownCopy.slice(state.cursorPosition);
-
-    dispatch({ type: "edit_body_markdown", value: bodyMarkdownCopy });
-    dispatch({
-      type: "text_input_selection_update",
-      value: (state.cursorPosition += markdownForImage.length),
-    });
-    console.log(state.cursorPosition);
   };
 
   const dispatchSaveR2UploadURL = (path: string, url: string): void => {
@@ -352,10 +356,10 @@ export function EntryDraftProvider({
 
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
-      // allowsEditing: true,
+      allowsEditing: true,
       // TODO: Not compatible with allowsEditing, needs a follow up to allow
       // selecting multiple + editing assets after
-      allowsMultipleSelection: true,
+      // allowsMultipleSelection: true,
       aspect: [4, 3],
       quality: 1,
     });
