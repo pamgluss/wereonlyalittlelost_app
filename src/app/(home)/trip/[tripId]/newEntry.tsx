@@ -205,6 +205,12 @@ function NewEntryForm() {
           }
           value={state.entry.body_markdown}
           style={styles.textArea}
+          onSelectionChange={(event) => {
+            dispatch({
+              type: "update_cursor_selection_index",
+              value: event.nativeEvent.selection.start,
+            });
+          }}
         />
         <ThemedView type="backgroundElement" style={styles.buttonRow}>
           <Button

@@ -38,7 +38,7 @@ describe("Markdown helpers - images", () => {
 describe("Markdown helpers - heading", () => {
   test("parseMarkdownHeading returns header values", () => {
     const parsedHeading = parseMarkdownHeading(encodedMarkdown);
-    console.log(parsedHeading);
+
     expect(parsedHeading).not.toBe(null);
 
     if (!parsedHeading) return;

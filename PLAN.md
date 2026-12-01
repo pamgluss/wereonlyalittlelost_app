@@ -136,8 +136,19 @@ app standalone so it can come on an actual trip.
 - First-run flow: enter all three credentials, test each with a Verify button
 - Add the Android app's SHA-1 fingerprint to the Google API key restriction
 
-**Done when:** laptop off, airplane mode toggled, draft an entry with photos
-and places; come back on wifi, publish, works.
+**Development build (needed for native libs like `react-native-image-crop-picker`):**
+
+Expo Go can't load native modules it doesn't ship with. Build a dev client in the cloud instead; no Android SDK or Xcode needed locally.
+
+- `npx expo install expo-dev-client`
+- `npx eas-cli@latest build:configure` → creates `eas.json`
+- `npx eas-cli@latest build --profile development --platform android`
+- Install the APK from the link/QR code EAS gives you
+- `npx expo start`, then open the project in the new dev build app instead of Expo Go
+- JS changes still hot-reload; only rebuild when adding/changing a native library
+- Don't build locally on this Mac: no Android SDK, and macOS 14 can't run the Xcode version SDK 58 needs (Homebrew also no longer ships bottles for 14)
+
+**Done when:** laptop off, airplane mode toggled, draft an entry with photos and places; come back on wifi, publish, works.
 
 ## Deferred to v2+
 

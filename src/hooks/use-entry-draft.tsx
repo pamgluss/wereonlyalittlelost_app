@@ -20,6 +20,7 @@ import {
   generateHeaderKeys,
   generateMarkdownHeading,
   getLocalImagePathsFromMarkdown,
+  imageFileToMarkdownImage,
   titleToSlug,
 } from "@/lib/markdown-helpers";
 import {
@@ -33,6 +34,7 @@ import {
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { Alert } from "react-native";
+// import ImageCropPicker from "react-native-image-crop-picker";
 
 // Reducer function
 type Actions =
@@ -44,9 +46,10 @@ type Actions =
   | "edit_rating"
   | "change_draft_status"
   | "edit_body_markdown"
-  | "append_image_to_markdown"
+  | "insert_image_in_body_markdown"
   | "add_image_metadata"
   | "update_image_metadata"
+  | "update_cursor_selection_index"
   | "set_trip_details"
   | "set_is_post_creating"
   | "set_branch_url"
@@ -72,6 +75,7 @@ type EntryDraftState = {
   branchUrl: string;
   creatingPost: boolean;
   images: ImageMetadata[];
+  cursorPosition: number;
 };
 
 // What consumers get back from useEntryDraft()
@@ -159,14 +163,21 @@ export function userEntryReducer(
         },
       };
     }
-    case "append_image_to_markdown": {
-      const markdownImage = `![image](/${action.value})`;
+    case "insert_image_in_body_markdown": {
+      let bodyMarkdownCopy = state.entry.body_markdown ?? "";
+      const markdownForImage = `\n${imageFileToMarkdownImage(action.value)}\n`;
+      bodyMarkdownCopy =
+        bodyMarkdownCopy.slice(0, state.cursorPosition) +
+        markdownForImage +
+        bodyMarkdownCopy.slice(state.cursorPosition);
+
       return {
         ...state,
         entry: {
           ...state.entry,
-          body_markdown: `${state.entry.body_markdown ?? ""}\n${markdownImage}\n`,
+          body_markdown: bodyMarkdownCopy,
         },
+        cursorPosition: (state.cursorPosition += markdownForImage.length),
       };
     }
     case "set_trip_details": {
@@ -207,6 +218,12 @@ export function userEntryReducer(
         images: action.value,
       };
     }
+    case "update_cursor_selection_index": {
+      return {
+        ...state,
+        cursorPosition: Number(action.value),
+      };
+    }
   }
 }
 
@@ -231,6 +248,7 @@ function initState(trip_id: number): EntryDraftState {
     branchUrl: "",
     creatingPost: false,
     images: [],
+    cursorPosition: 0,
   };
 }
 
@@ -247,18 +265,44 @@ export function EntryDraftProvider({
 }) {
   const [state, dispatch] = useReducer(userEntryReducer, initState(tripId));
 
-  const dispatchNewImageData = (
+  const dispatchNewImageData = async (
     assets: ImagePicker.ImagePickerAsset[],
-  ): void => {
-    assets.forEach((asset) => {
-      const path = `images/${asset.fileName}`;
-      dispatch({ type: "append_image_to_markdown", value: path });
+  ): Promise<void> => {
+    assets.forEach(async (asset) => {
+      if (!asset.fileName) return;
+
+      let croppedAsset = asset;
+
+      // TODO: Re-enable this when we have a proper dev build
+      // and aren't using expo go
+      // try {
+      //   ImageCropPicker.openCropper({
+      //     path: asset.uri,
+      //     mediaType: "photo",
+      //     freeStyleCropEnabled: true,
+      //     width: asset.width,
+      //     height: asset.height,
+      //   }).then((image) => {
+      //     console.log(image);
+      //     croppedAsset.uri = image.path;
+      //     croppedAsset.width = image.width;
+      //     croppedAsset.height = image.height;
+      //   });
+      // } catch (error) {}
+
+      dispatch({
+        type: "insert_image_in_body_markdown",
+        value: croppedAsset.fileName,
+      });
+
+      const path = `images/${croppedAsset.fileName}`;
+
       //TODO: grab the returned URI (asset.uri) and copy or move it to a new path with your custom filename using expo-file-system
       const newImage: ImageMetadata = {
         path,
-        uri: asset.uri,
-        width: asset.width,
-        height: asset.height,
+        uri: croppedAsset.uri,
+        width: croppedAsset.width,
+        height: croppedAsset.height,
       };
 
       dispatch({ type: "add_image_metadata", value: newImage });
@@ -302,6 +346,9 @@ export function EntryDraftProvider({
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsEditing: true,
+      // TODO: Not compatible with allowsEditing, needs a follow up to allow
+      // selecting multiple + editing assets after
+      // allowsMultipleSelection: true,
       aspect: [4, 3],
       quality: 1,
     });

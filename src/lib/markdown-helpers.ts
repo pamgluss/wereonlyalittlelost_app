@@ -9,6 +9,10 @@ export function titleToSlug(title: string): string {
     .replace(/[^\w-]+/g, "");
 }
 
+export function imageFileToMarkdownImage(fileName: string): string {
+  return `![image](/images/${fileName})`;
+}
+
 export function getLocalImagePathsFromMarkdown(markdown: string): string[] {
   // Match on [image](/images/..) to disambiguate between
   // R2 images and local images
