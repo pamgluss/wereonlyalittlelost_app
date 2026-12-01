@@ -207,7 +207,7 @@ function NewEntryForm() {
           style={styles.textArea}
           onSelectionChange={(event) => {
             dispatch({
-              type: "text_input_selection_update",
+              type: "update_cursor_selection_index",
               value: event.nativeEvent.selection.start,
             });
           }}

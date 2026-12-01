@@ -12,6 +12,7 @@ import { getCredential } from "@/lib/credentials";
 import { createEntry, Trip } from "@/lib/db";
 import { createCommitWithFiles } from "@/lib/github";
 import { addPhoto } from "@/lib/lib-photo";
+import { imageFileToMarkdownImage } from "@/lib/markdown-helpers";
 import { uploadToR2 } from "@/lib/r2";
 
 // --- Mocks: everything that touches native modules or the network ---
@@ -150,28 +151,62 @@ describe("userEntryReducer", () => {
   });
 
   describe("images", () => {
-    test("append_image_to_markdown appends a markdown image tag to the body", async () => {
+    test("insert_image_in_body_markdown appends a markdown image tag to the body", async () => {
       const { result } = await renderEntryDraft();
       const value = "Testing new contents";
+      const markdownForImage = `\n${imageFileToMarkdownImage(imageAsset.fileName!)}\n`;
 
       await act(async () => {
         result.current.dispatch({
           type: "edit_body_markdown",
           value,
         });
-      });
 
-      await act(async () => {
         result.current.dispatch({
-          type: "append_image_to_markdown",
+          type: "update_cursor_selection_index",
+          value: value.length,
+        });
+
+        result.current.dispatch({
+          type: "insert_image_in_body_markdown",
           value: imageAsset.fileName,
         });
       });
 
       expect(result.current.state.entry.body_markdown).toBe(
-        `${value}\n![image](/${imageAsset.fileName})\n`,
+        `${value}${markdownForImage}`,
       );
     });
+
+    test("insert_image_in_body_markdown can insert an image", async () => {
+      const { result } = await renderEntryDraft();
+      const segmentOne = "Monday:";
+      const segmentTwo = "Tuesday:";
+      const value = segmentOne + segmentTwo;
+      const markdownForImage = `\n${imageFileToMarkdownImage(imageAsset.fileName!)}\n`;
+
+      await act(async () => {
+        result.current.dispatch({
+          type: "edit_body_markdown",
+          value,
+        });
+
+        result.current.dispatch({
+          type: "update_cursor_selection_index",
+          value: 7,
+        });
+
+        result.current.dispatch({
+          type: "insert_image_in_body_markdown",
+          value: imageAsset.fileName,
+        });
+      });
+
+      expect(result.current.state.entry.body_markdown).toBe(
+        `${segmentOne}${markdownForImage}${segmentTwo}`,
+      );
+    });
+
     test("add_image_metadata adds image metadata to the state", async () => {
       const { result } = await renderEntryDraft();
       await act(async () => {
@@ -190,7 +225,6 @@ describe("userEntryReducer", () => {
 // Referenced so the fixtures/mocks above stay "used" until the todos are filled in
 void [
   trip,
-  imageAsset,
   getInitialState,
   mockGetCredential,
   mockCreateEntry,

@@ -47,10 +47,9 @@ type Actions =
   | "change_draft_status"
   | "edit_body_markdown"
   | "insert_image_in_body_markdown"
-  | "append_image_to_markdown"
   | "add_image_metadata"
   | "update_image_metadata"
-  | "text_input_selection_update"
+  | "update_cursor_selection_index"
   | "set_trip_details"
   | "set_is_post_creating"
   | "set_branch_url"
@@ -181,16 +180,6 @@ export function userEntryReducer(
         cursorPosition: (state.cursorPosition += markdownForImage.length),
       };
     }
-    case "append_image_to_markdown": {
-      const markdownImage = imageFileToMarkdownImage(action.value);
-      return {
-        ...state,
-        entry: {
-          ...state.entry,
-          body_markdown: `${state.entry.body_markdown ?? ""}\n${markdownImage}\n`,
-        },
-      };
-    }
     case "set_trip_details": {
       return {
         ...state,
@@ -229,7 +218,7 @@ export function userEntryReducer(
         images: action.value,
       };
     }
-    case "text_input_selection_update": {
+    case "update_cursor_selection_index": {
       return {
         ...state,
         cursorPosition: Number(action.value),
