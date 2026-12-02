@@ -1,0 +1,97 @@
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+
+import { ScrollView, Text, TextInput } from "react-native";
+
+import { styles } from "@/styles/styles";
+
+import { Button } from "@/components/button";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { BottomTabInset, Spacing } from "@/constants/theme";
+import { useEntryDraft } from "@/hooks/use-entry-draft";
+import { useTheme } from "@/hooks/use-theme";
+
+// `body.tsx` has the body input,
+// Add Picture and Save + Push; the "View Branch →" link shows there
+// Sets up the provider; the form below it is what reads the draft
+export default function NewEntryBodyForm() {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+
+  const { state, dispatch, pickImageFromGallery, submitPost } = useEntryDraft();
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: theme.background }}
+      contentContainerStyle={[
+        styles.contentContainer,
+        {
+          paddingTop: insets.top + Spacing.four,
+          paddingBottom: insets.bottom + BottomTabInset + Spacing.four,
+        },
+      ]}
+    >
+      <ThemedView style={styles.container}>
+        <ThemedText type="title">{state.entry.title}</ThemedText>
+        <SafeAreaView>
+          <Text nativeID="blogBody" style={styles.label}>
+            Blog Body
+          </Text>
+          <TextInput
+            aria-labelledby="blogBody"
+            textAlignVertical="top"
+            editable
+            multiline={true}
+            numberOfLines={15}
+            onChangeText={(value) =>
+              dispatch({ type: "edit_body_markdown", value })
+            }
+            value={state.entry.body_markdown}
+            style={styles.textArea}
+            onSelectionChange={(event) => {
+              dispatch({
+                type: "update_cursor_selection_index",
+                value: event.nativeEvent.selection.start,
+              });
+            }}
+          />
+          <ThemedView type="backgroundElement" style={styles.buttonRow}>
+            <Button
+              label="Add Picture"
+              style={styles.rowButton}
+              onPress={() => {
+                pickImageFromGallery();
+              }}
+            />
+            <Button
+              label="Add Place (TODO)"
+              style={styles.rowButton}
+              onPress={() => {
+                console.log("todo");
+              }}
+            />
+          </ThemedView>
+          <ThemedView type="backgroundElement" style={styles.buttonRow}>
+            <Button
+              label={state.creatingPost ? "Saving Post..." : "Save Post"}
+              style={styles.rowButton}
+              onPress={() => {
+                submitPost();
+              }}
+            />
+            <Button
+              label={state.creatingPost ? "Pushing Post..." : "Push Post"}
+              style={styles.rowButton}
+              onPress={() => {
+                submitPost();
+              }}
+            />
+          </ThemedView>
+        </SafeAreaView>
+      </ThemedView>
+    </ScrollView>
+  );
+}
