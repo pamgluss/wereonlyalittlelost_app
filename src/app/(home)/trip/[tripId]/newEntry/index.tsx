@@ -1,44 +1,30 @@
+// `index.tsx` has the metadata fields and a "Write post →" button,
+// disabled while the title is empty
+
 import { Button } from "@/components/button";
 import { TagInput } from "@/components/tag-input";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, Spacing } from "@/constants/theme";
-import { EntryDraftProvider, useEntryDraft } from "@/hooks/use-entry-draft";
+import { useEntryDraft } from "@/hooks/use-entry-draft";
 import { useTheme } from "@/hooks/use-theme";
 import { DIFFICULTIES, getTripById, RATINGS } from "@/lib/db";
 import { styles } from "@/styles/styles";
-import { Picker } from "@expo/ui/community/picker";
+import Picker from "@expo/ui/community/picker";
 import { DatePickerDialog, Host } from "@expo/ui/jetpack-compose";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import {
-  Linking,
-  Pressable,
-  ScrollView,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ScrollView, Switch, Text, TextInput, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
-// Sets up the provider; the form below it is what reads the draft
-export default function NewEntryScreen() {
-  const { tripId } = useLocalSearchParams<{
-    tripId: string;
-  }>();
-
-  return (
-    <EntryDraftProvider tripId={Number(tripId)}>
-      <NewEntryForm />
-    </EntryDraftProvider>
-  );
-}
-
-function NewEntryForm() {
+// The existing form minus the body `TextInput`,
+// Add Picture/Add Place, and Save buttons.
+// One button at the bottom: **"Write post →"** → `router.push` to `./body`
+// (disabled until title is set, since the slug derives from it).
+export default function NewEntryMetadataForm() {
   const { tripId } = useLocalSearchParams<{
     tripId: string;
   }>();
@@ -47,7 +33,7 @@ function NewEntryForm() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
-  const { state, dispatch, pickImageFromGallery, submitPost } = useEntryDraft();
+  const { state, dispatch } = useEntryDraft();
   const [datePickerVisible, setDatePickerVisible] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -80,13 +66,29 @@ function NewEntryForm() {
       );
     }
 
-    return form();
+    return (
+      <SafeAreaView>
+        {form()}
+        <View style={styles.rowContainer}>
+          <Button
+            style={styles.rowButton}
+            label="Write post →"
+            onPress={() => {
+              router.push({
+                pathname: "/trip/[tripId]/newEntry/body",
+                params: { tripId: String(state.trip!.id) },
+              });
+            }}
+            disabled={!state.trip}
+          />
+        </View>
+      </SafeAreaView>
+    );
   };
 
   const form = () => {
     return (
-      <SafeAreaView>
-        <ThemedText type="title">New Post</ThemedText>
+      <>
         <TextInput
           style={styles.input}
           onChangeText={(value) => dispatch({ type: "edit_title", value })}
@@ -190,54 +192,7 @@ function NewEntryForm() {
             value={state.entry.draft}
           />
         </View>
-
-        <Text nativeID="blogBody" style={styles.label}>
-          Blog Body
-        </Text>
-        <TextInput
-          aria-labelledby="blogBody"
-          textAlignVertical="top"
-          editable
-          multiline={true}
-          numberOfLines={10}
-          onChangeText={(value) =>
-            dispatch({ type: "edit_body_markdown", value })
-          }
-          value={state.entry.body_markdown}
-          style={styles.textArea}
-          onSelectionChange={(event) => {
-            dispatch({
-              type: "update_cursor_selection_index",
-              value: event.nativeEvent.selection.start,
-            });
-          }}
-        />
-        <ThemedView type="backgroundElement" style={styles.buttonRow}>
-          <Button
-            label="Add Picture"
-            style={styles.rowButton}
-            onPress={() => {
-              pickImageFromGallery();
-            }}
-          />
-          <Button
-            label="Add Place (TODO)"
-            style={styles.rowButton}
-            onPress={() => {
-              console.log("todo");
-            }}
-          />
-        </ThemedView>
-        <ThemedView type="backgroundElement" style={styles.buttonRow}>
-          <Button
-            label={state.creatingPost ? "Creating Post..." : "Save + Push Post"}
-            style={styles.rowButton}
-            onPress={() => {
-              submitPost();
-            }}
-          />
-        </ThemedView>
-      </SafeAreaView>
+      </>
     );
   };
 
@@ -252,16 +207,7 @@ function NewEntryForm() {
         },
       ]}
     >
-      <ThemedView style={styles.container}>
-        {render()}
-        {state.branchUrl ? (
-          <Pressable onPress={() => Linking.openURL(state.branchUrl)}>
-            <ThemedText type="link" style={styles.resultLink}>
-              View Branch →
-            </ThemedText>
-          </Pressable>
-        ) : null}
-      </ThemedView>
+      <ThemedView style={styles.container}>{render()}</ThemedView>
     </ScrollView>
   );
 }

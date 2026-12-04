@@ -1,4 +1,10 @@
-import { createEntry, CreateEntryInput, Trip } from "@/lib/db";
+import {
+  createEntry,
+  CreateEntryInput,
+  getEntryByTripAndSlug,
+  Trip,
+  updateEntry,
+} from "@/lib/db";
 import {
   createContext,
   Dispatch,
@@ -52,6 +58,8 @@ type Actions =
   | "update_cursor_selection_index"
   | "set_trip_details"
   | "set_is_post_creating"
+  | "set_last_save_date"
+  | "set_is_branch_creating"
   | "set_branch_url"
   | "set_is_loading";
 
@@ -68,12 +76,19 @@ type ImageMetadata = {
   height: number;
 };
 
+type SavePostReturn = {
+  editedMarkdown: string;
+  error?: string;
+};
+
 type EntryDraftState = {
   entry: CreateEntryInput;
   loading: boolean;
   trip: Trip | null;
   branchUrl: string;
+  lastSaveTS: string;
   creatingPost: boolean;
+  creatingBranch: boolean;
   images: ImageMetadata[];
   cursorPosition: number;
 };
@@ -83,6 +98,7 @@ type EntryDraftContextT = {
   state: EntryDraftState;
   dispatch: Dispatch<FormAction>;
   pickImageFromGallery: () => void;
+  savePost: () => Promise<SavePostReturn>;
   submitPost: () => void;
 };
 
@@ -198,6 +214,18 @@ export function userEntryReducer(
         creatingPost: action.value,
       };
     }
+    case "set_last_save_date": {
+      return {
+        ...state,
+        lastSaveTS: action.value,
+      };
+    }
+    case "set_is_branch_creating": {
+      return {
+        ...state,
+        creatingBranch: action.value,
+      };
+    }
     case "set_branch_url": {
       return {
         ...state,
@@ -244,9 +272,11 @@ function initState(trip_id: number): EntryDraftState {
       writer_source: "app",
     },
     loading: true,
+    lastSaveTS: "",
     trip: null,
     branchUrl: "",
     creatingPost: false,
+    creatingBranch: false,
     images: [],
     cursorPosition: 0,
   };
@@ -368,29 +398,25 @@ export function EntryDraftProvider({
     dispatchNewImageData(assets);
   };
 
-  const submitPost = async () => {
+  const savePost = async (): Promise<SavePostReturn> => {
     if (!state.trip) {
       Alert.alert("Trip is null", "Cannot submit without an associated trip.");
-      return;
-    }
-
-    const trip = state.trip;
-
-    // Error on missing r2 and GH creds
-    const pat = await getCredential("github_pat");
-    if (!pat) {
-      Alert.alert("Empty PAT", "Configure PAT token in settings.");
-      return;
+      return {
+        editedMarkdown: "",
+        error: "Trip is null",
+      };
     }
 
     dispatch({ type: "set_is_post_creating", value: true });
+
+    const trip = state.trip;
 
     // Generate a slug from the title
     const entrySlug = titleToSlug(state.entry.title);
     dispatch({ type: "edit_slug", value: entrySlug });
 
     // First construct the markdown header
-    const headerKeys = generateHeaderKeys(state.entry, state.trip);
+    const headerKeys = generateHeaderKeys(state.entry, trip);
     const headerMarkdown = generateMarkdownHeading(headerKeys);
 
     // Second, append the input markdown
@@ -409,7 +435,10 @@ export function EntryDraftProvider({
           "You need to set up R2 key and/or secret access key.",
         );
         dispatch({ type: "set_is_post_creating", value: false });
-        return;
+        return {
+          editedMarkdown: "",
+          error: "Missing R2 Creds",
+        };
       }
 
       // Fourth, upload the images to r2 and get the r2 URLs
@@ -459,11 +488,16 @@ export function EntryDraftProvider({
     } catch (err) {
       Alert.alert("Error encoding markdown", JSON.stringify(err));
       dispatch({ type: "set_is_post_creating", value: false });
-      return;
+      return {
+        editedMarkdown: "",
+        error: "Error encoding markdown",
+      };
     }
 
     try {
-      const entryResult = await createEntry({
+      // Does Entry exist, are we creating anew or updating?
+      const existingEntry = await getEntryByTripAndSlug(trip.id, entrySlug);
+      const params: CreateEntryInput = {
         trip_id: trip.id,
         slug: entrySlug,
         title: headerKeys.title,
@@ -474,11 +508,22 @@ export function EntryDraftProvider({
         draft: state.entry.draft,
         body_markdown: encodedMarkdown,
         writer_source: "app",
-      });
+      };
+
+      let entry_id: number;
+      if (existingEntry) {
+        await updateEntry(existingEntry.id, params);
+        entry_id = existingEntry.id;
+      } else {
+        const entryResult = await createEntry(params);
+        entry_id = entryResult.id;
+      }
+
+      dispatch({ type: "set_last_save_date", value: new Date().toISOString() });
 
       const createImagesPromises = state.images.map((image, index) => {
         return addPhoto({
-          entry_id: entryResult.id,
+          entry_id: entry_id,
           local_uri: image.uri,
           remote_url: image.remote_url,
           position: index,
@@ -489,16 +534,46 @@ export function EntryDraftProvider({
     } catch (err) {
       Alert.alert("Error saving to DB", JSON.stringify(err));
       dispatch({ type: "set_is_post_creating", value: false });
+      return {
+        editedMarkdown: "",
+        error: "Error saving to DB",
+      };
+    }
+
+    dispatch({ type: "set_is_post_creating", value: false });
+
+    return {
+      editedMarkdown,
+    };
+  };
+
+  const submitPost = async () => {
+    if (!state.trip) {
+      Alert.alert("Trip is null", "Cannot submit without an associated trip.");
+      return;
+    }
+
+    const trip = state.trip;
+
+    // Error on missing GH creds
+    const pat = await getCredential("github_pat");
+    if (!pat) {
+      Alert.alert("Empty PAT", "Configure PAT token in settings.");
+      return;
+    }
+
+    const { editedMarkdown, error } = await savePost();
+    if (error) {
       return;
     }
 
     // Finally, make the commit on github
     try {
       const timestamp = Date.now();
-      const newBranch = `app-${trip.slug}-${entrySlug}-${timestamp}`;
+      const newBranch = `app-${trip.slug}-${state.entry.slug}-${timestamp}`;
       const files: GitHubFile[] = [
         {
-          path: `${TRIPS_LIST_PATH}/${trip.slug}/${entrySlug}.md`,
+          path: `${TRIPS_LIST_PATH}/${trip.slug}/${state.entry.slug}.md`,
           content: editedMarkdown,
           encoding: "utf-8",
         },
@@ -509,7 +584,7 @@ export function EntryDraftProvider({
         repo: BLOG_REPO,
         baseBranch: BLOG_BASE_BRANCH,
         newBranch,
-        commitMessage: `exclude - New post for ${state.entry.title} from the app`,
+        commitMessage: `New post for ${state.entry.title} from the app`,
         files,
       });
 
@@ -525,7 +600,7 @@ export function EntryDraftProvider({
 
   return (
     <EntryDraftContext
-      value={{ state, dispatch, pickImageFromGallery, submitPost }}
+      value={{ state, dispatch, pickImageFromGallery, savePost, submitPost }}
     >
       {children}
     </EntryDraftContext>

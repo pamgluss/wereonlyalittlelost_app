@@ -5,8 +5,11 @@
 - [] Disable migrate entry button if all images are already migrated
 - [] Create new trip modal checks if trip exists
 - [] Create new trip modal also creates trip with \_index.html in Github
-- [] Save images to the image DB
+- [x] Save images to the image DB
 - [] New post flow should return you to the entries list after saving
 - [] You should be able to preview images after you've uploaded them
 - [] Slug should be calculated off the title of the post, but you should also be able to edit it
 - [] Be able to caption a photo
+- [x] You should be able to save a trip to the app without pushing it to the repo
+- [] The app should be able to make follow up commits instead of always making new branches
+- [] You should be able to edit and delete posts
