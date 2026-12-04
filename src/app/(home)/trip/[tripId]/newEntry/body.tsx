@@ -3,7 +3,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
-import { ScrollView, Text, TextInput } from "react-native";
+import { Linking, Pressable, ScrollView, Text, TextInput } from "react-native";
 
 import { styles } from "@/styles/styles";
 
@@ -21,7 +21,8 @@ export default function NewEntryBodyForm() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
-  const { state, dispatch, pickImageFromGallery, submitPost } = useEntryDraft();
+  const { state, dispatch, pickImageFromGallery, savePost, submitPost } =
+    useEntryDraft();
 
   return (
     <ScrollView
@@ -36,6 +37,23 @@ export default function NewEntryBodyForm() {
     >
       <ThemedView style={styles.container}>
         <ThemedText type="title">{state.entry.title}</ThemedText>
+        {state.lastSaveTS ? (
+          <ThemedText type="subtitle">
+            Last Save:{" "}
+            {new Date(state.lastSaveTS).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: true,
+            })}
+          </ThemedText>
+        ) : null}
+        {state.branchUrl ? (
+          <Pressable onPress={() => Linking.openURL(state.branchUrl)}>
+            <ThemedText type="link" style={styles.resultLink}>
+              View Branch →
+            </ThemedText>
+          </Pressable>
+        ) : null}
         <SafeAreaView>
           <Text nativeID="blogBody" style={styles.label}>
             Blog Body
@@ -79,15 +97,17 @@ export default function NewEntryBodyForm() {
               label={state.creatingPost ? "Saving Post..." : "Save Post"}
               style={styles.rowButton}
               onPress={() => {
-                submitPost();
+                savePost();
               }}
+              disabled={state.creatingPost}
             />
             <Button
-              label={state.creatingPost ? "Pushing Post..." : "Push Post"}
+              label={state.creatingBranch ? "Pushing Post..." : "Push Post"}
               style={styles.rowButton}
               onPress={() => {
                 submitPost();
               }}
+              disabled={state.creatingBranch}
             />
           </ThemedView>
         </SafeAreaView>
