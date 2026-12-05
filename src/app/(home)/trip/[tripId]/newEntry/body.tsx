@@ -37,7 +37,7 @@ export default function NewEntryBodyForm() {
       ]}
     >
       <ThemedView style={styles.container}>
-        <ThemedText type="title">{state.entry.title}</ThemedText>
+        <ThemedText type="subtitle">{state.entry.title}</ThemedText>
         {state.lastSaveTS ? (
           <ThemedText type="subtitle">
             Last Save:{" "}

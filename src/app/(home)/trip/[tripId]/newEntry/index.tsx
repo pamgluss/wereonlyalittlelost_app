@@ -79,7 +79,7 @@ export default function NewEntryMetadataForm() {
                 params: { tripId: String(state.trip!.id) },
               });
             }}
-            disabled={!state.trip}
+            disabled={!state.trip || !state.entry.title}
           />
         </View>
       </SafeAreaView>

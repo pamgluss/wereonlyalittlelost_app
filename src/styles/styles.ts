@@ -159,36 +159,3 @@ export const viewStyles = StyleSheet.create({
     elevation: 5,
   },
 });
-
-export const carouselStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    backgroundColor: "#f5f5f5",
-  },
-  card: {
-    backgroundColor: "white",
-    borderRadius: 8,
-    height: 250,
-    padding: 24,
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: "bold",
-    marginBottom: 8,
-  },
-  text: {
-    fontSize: 16,
-    color: "#555",
-  },
-  image: {
-    width: 200,
-    height: 200,
-  },
-});

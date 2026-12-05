@@ -1,11 +1,6 @@
-// - [ ] Hidden when there are no images
-// - [ ] Shows one thumbnail per picked image, in pick order, with the filename under it
-// - [ ] Scrolls horizontally once it overflows
-// - [ ] Tapping a thumbnail inserts its markdown at the current cursor
-// - [ ] Stays visible above the keyboard along with the toolbar
 import { ImageMetadata } from "@/lib/lib-photo";
 import { styles } from "@/styles/styles";
-import { FlatList, Image } from "react-native";
+import { FlatList, Image, StyleSheet, View } from "react-native";
 import { ThemedView } from "./themed-view";
 
 type ImageThumbnailStripProps = {
@@ -14,19 +9,22 @@ type ImageThumbnailStripProps = {
 
 export function ImageThumbnailStrip({ images }: ImageThumbnailStripProps) {
   const itemRender = (item: ImageMetadata) => (
-    <Image
-      key={item.path}
-      source={{
-        uri: String(item.uri),
-      }}
-      style={{ width: 150, height: 150 }}
-    />
+    <View style={componentStyles.listContent}>
+      <Image
+        key={item.path}
+        source={{
+          uri: String(item.uri),
+        }}
+        style={componentStyles.image}
+      />
+    </View>
   );
 
   return images.length > 0 ? (
     <ThemedView style={styles.section}>
       <FlatList
         horizontal
+        contentContainerStyle={componentStyles.list}
         data={images}
         keyExtractor={(img) => img.path}
         renderItem={({ item }) => itemRender(item)}
@@ -34,3 +32,20 @@ export function ImageThumbnailStrip({ images }: ImageThumbnailStripProps) {
     </ThemedView>
   ) : null;
 }
+
+const componentStyles = StyleSheet.create({
+  list: {
+    flex: 1,
+    backgroundColor: "#F5F7FA",
+  },
+  listContent: {
+    padding: 6,
+    gap: 12, // Uniform spacing between items
+    flexGrow: 1,
+  },
+  image: {
+    borderRadius: 12,
+    width: 125,
+    height: 125,
+  },
+});
