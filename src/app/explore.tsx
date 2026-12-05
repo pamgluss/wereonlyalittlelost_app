@@ -175,7 +175,6 @@ export default function ScratchScreen() {
 
   async function fetchPhotosFromDB() {
     const photos = await getLastUploadedPhotos(photosLimit);
-    console.log(photos);
     setPhotosState(photos);
   }
 

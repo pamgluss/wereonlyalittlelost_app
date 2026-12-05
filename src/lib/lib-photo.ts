@@ -1,6 +1,15 @@
 import * as SQLite from "expo-sqlite";
 import { getDb } from "./db";
 
+export type ImageMetadata = {
+  path: string; // /images/trip/filename.png
+  uri: string; // local filepath
+  remote_url?: string; // r2 destination
+  width: number;
+  height: number;
+  caption: string;
+};
+
 export type Photo = {
   id: number;
   entry_id: number;

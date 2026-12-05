@@ -56,6 +56,10 @@ export const styles = StyleSheet.create({
   status: {
     textAlign: "center",
   },
+  section: {
+    gap: Spacing.two,
+    paddingVertical: Spacing.three,
+  },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",

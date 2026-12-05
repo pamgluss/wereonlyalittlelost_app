@@ -65,7 +65,7 @@ export function generateHeaderKeys(
   }
 
   if (entry.tags && entry.tags.length > 0) {
-    headerKeys["tags"].concat(entry.tags);
+    headerKeys["tags"] = headerKeys["tags"].concat(entry.tags);
   }
 
   if (entry.difficulty) {

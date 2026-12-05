@@ -8,6 +8,7 @@ import { Linking, Pressable, ScrollView, Text, TextInput } from "react-native";
 import { styles } from "@/styles/styles";
 
 import { Button } from "@/components/button";
+import { ImageThumbnailStrip } from "@/components/image-thumbnail-strip";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, Spacing } from "@/constants/theme";
@@ -36,7 +37,7 @@ export default function NewEntryBodyForm() {
       ]}
     >
       <ThemedView style={styles.container}>
-        <ThemedText type="title">{state.entry.title}</ThemedText>
+        <ThemedText type="subtitle">{state.entry.title}</ThemedText>
         {state.lastSaveTS ? (
           <ThemedText type="subtitle">
             Last Save:{" "}
@@ -76,6 +77,7 @@ export default function NewEntryBodyForm() {
               });
             }}
           />
+          <ImageThumbnailStrip images={state.images} />
           <ThemedView type="backgroundElement" style={styles.buttonRow}>
             <Button
               label="Add Picture"

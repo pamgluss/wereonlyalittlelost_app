@@ -21,7 +21,7 @@ import {
 } from "@/constants/blog";
 import { getCredential } from "@/lib/credentials";
 import { createCommitWithFiles, GitHubFile } from "@/lib/github";
-import { addPhoto } from "@/lib/lib-photo";
+import { addPhoto, ImageMetadata } from "@/lib/lib-photo";
 import {
   generateHeaderKeys,
   generateMarkdownHeading,
@@ -68,16 +68,9 @@ type FormAction = {
   value: any;
 };
 
-type ImageMetadata = {
-  path: string; // /images/trip/filename.png
-  uri: string; // local filepath
-  remote_url?: string; // r2 destination
-  width: number;
-  height: number;
-};
-
 type SavePostReturn = {
   editedMarkdown: string;
+  entrySlug: string;
   error?: string;
 };
 
@@ -233,11 +226,9 @@ export function userEntryReducer(
       };
     }
     case "add_image_metadata": {
-      const images = state.images;
-      images.push(action.value);
       return {
         ...state,
-        images,
+        images: [...state.images, action.value],
       };
     }
     case "update_image_metadata": {
@@ -333,6 +324,7 @@ export function EntryDraftProvider({
         uri: croppedAsset.uri,
         width: croppedAsset.width,
         height: croppedAsset.height,
+        caption: "", // todo
       };
 
       dispatch({ type: "add_image_metadata", value: newImage });
@@ -399,10 +391,14 @@ export function EntryDraftProvider({
   };
 
   const savePost = async (): Promise<SavePostReturn> => {
+    let returnShape: SavePostReturn = {
+      editedMarkdown: "",
+      entrySlug: "",
+    };
     if (!state.trip) {
       Alert.alert("Trip is null", "Cannot submit without an associated trip.");
       return {
-        editedMarkdown: "",
+        ...returnShape,
         error: "Trip is null",
       };
     }
@@ -413,6 +409,7 @@ export function EntryDraftProvider({
 
     // Generate a slug from the title
     const entrySlug = titleToSlug(state.entry.title);
+    returnShape.entrySlug = entrySlug;
     dispatch({ type: "edit_slug", value: entrySlug });
 
     // First construct the markdown header
@@ -436,7 +433,7 @@ export function EntryDraftProvider({
         );
         dispatch({ type: "set_is_post_creating", value: false });
         return {
-          editedMarkdown: "",
+          ...returnShape,
           error: "Missing R2 Creds",
         };
       }
@@ -489,7 +486,7 @@ export function EntryDraftProvider({
       Alert.alert("Error encoding markdown", JSON.stringify(err));
       dispatch({ type: "set_is_post_creating", value: false });
       return {
-        editedMarkdown: "",
+        ...returnShape,
         error: "Error encoding markdown",
       };
     }
@@ -535,7 +532,7 @@ export function EntryDraftProvider({
       Alert.alert("Error saving to DB", JSON.stringify(err));
       dispatch({ type: "set_is_post_creating", value: false });
       return {
-        editedMarkdown: "",
+        ...returnShape,
         error: "Error saving to DB",
       };
     }
@@ -543,6 +540,7 @@ export function EntryDraftProvider({
     dispatch({ type: "set_is_post_creating", value: false });
 
     return {
+      ...returnShape,
       editedMarkdown,
     };
   };
@@ -562,7 +560,7 @@ export function EntryDraftProvider({
       return;
     }
 
-    const { editedMarkdown, error } = await savePost();
+    const { editedMarkdown, entrySlug, error } = await savePost();
     if (error) {
       return;
     }
@@ -570,10 +568,10 @@ export function EntryDraftProvider({
     // Finally, make the commit on github
     try {
       const timestamp = Date.now();
-      const newBranch = `app-${trip.slug}-${state.entry.slug}-${timestamp}`;
+      const newBranch = `app-${trip.slug}-${entrySlug}-${timestamp}`;
       const files: GitHubFile[] = [
         {
-          path: `${TRIPS_LIST_PATH}/${trip.slug}/${state.entry.slug}.md`,
+          path: `${TRIPS_LIST_PATH}/${trip.slug}/${entrySlug}.md`,
           content: editedMarkdown,
           encoding: "utf-8",
         },
