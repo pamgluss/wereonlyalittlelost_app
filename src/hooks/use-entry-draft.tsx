@@ -1,4 +1,5 @@
 import {
+  addPlace,
   createEntry,
   CreateEntryInput,
   getEntryByTripAndSlug,
@@ -539,9 +540,24 @@ export function EntryDraftProvider({
 
       const createImagesPromises = state.images.map((image, index) => {
         return addPhoto({
-          entry_id: entry_id,
+          entry_id,
           local_uri: image.uri,
           remote_url: image.remote_url,
+          position: index,
+        });
+      });
+
+      const createPlacesPromises = state.places.map((place, index) => {
+        const url = place.website
+          ? place.website
+          : place.googleMapsUrl
+            ? place.googleMapsUrl
+            : "";
+
+        return addPlace({
+          entry_id,
+          name: place.name,
+          url,
           position: index,
         });
       });

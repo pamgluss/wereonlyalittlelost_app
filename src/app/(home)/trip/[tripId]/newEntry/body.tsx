@@ -126,7 +126,7 @@ export default function NewEntryBodyForm() {
               onPress={() => {
                 submitPost();
               }}
-              disabled={state.creatingBranch}
+              disabled={state.creatingPost || state.creatingBranch}
             />
           </ThemedView>
         </SafeAreaView>

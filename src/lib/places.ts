@@ -7,11 +7,11 @@ export type PlaceInputT = {
   name: string;
   url: string;
   position?: number;
-  created_at: number;
 };
 
 export type PlaceT = PlaceInputT & {
   id: number;
+  created_at: number;
 };
 
 export type PlaceSearchResult = {
