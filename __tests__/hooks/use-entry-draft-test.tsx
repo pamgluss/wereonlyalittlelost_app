@@ -151,7 +151,7 @@ describe("userEntryReducer", () => {
   });
 
   describe("images", () => {
-    test("insert_image_in_body_markdown appends a markdown image tag to the body", async () => {
+    test("insert_asset_in_body_markdown appends a markdown image tag to the body", async () => {
       const { result } = await renderEntryDraft();
       const value = "Testing new contents";
       const markdownForImage = `\n${imageFileToMarkdownImage(imageAsset.fileName!)}\n`;
@@ -168,8 +168,8 @@ describe("userEntryReducer", () => {
         });
 
         result.current.dispatch({
-          type: "insert_image_in_body_markdown",
-          value: imageAsset.fileName,
+          type: "insert_asset_in_body_markdown",
+          value: markdownForImage,
         });
       });
 
@@ -197,13 +197,16 @@ describe("userEntryReducer", () => {
         });
 
         result.current.dispatch({
-          type: "insert_image_in_body_markdown",
-          value: imageAsset.fileName,
+          type: "insert_asset_in_body_markdown",
+          value: markdownForImage,
         });
       });
 
       expect(result.current.state.entry.body_markdown).toBe(
         `${segmentOne}${markdownForImage}${segmentTwo}`,
+      );
+      expect(result.current.state.cursorPosition).toBe(
+        7 + markdownForImage.length,
       );
     });
 
