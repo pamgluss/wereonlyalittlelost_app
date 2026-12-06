@@ -165,3 +165,14 @@ export const viewStyles = StyleSheet.create({
     elevation: 5,
   },
 });
+
+export const listStyles = StyleSheet.create({
+  list: {
+    backgroundColor: "#F5F7FA",
+  },
+  listContent: {
+    padding: 6,
+    gap: 12, // Uniform spacing between items
+    flexGrow: 1,
+  },
+});

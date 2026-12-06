@@ -45,7 +45,7 @@ export default function NewEntryBodyForm() {
               dispatch({ type: "set_is_places_modal_open", value: false })
             }
             onChoosePlace={(place) => {
-              const placeMarkdown = `\n[${place.name}](${place.website ? place.website : place.googleMapsUrl})\n`;
+              const placeMarkdown = `[${place.name}](${place.website ? place.website : place.googleMapsUrl})`;
               dispatch({
                 type: "insert_asset_in_body_markdown",
                 value: placeMarkdown,
