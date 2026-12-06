@@ -63,7 +63,7 @@ type Actions =
   | "set_is_post_creating"
   | "set_last_save_date"
   | "set_is_branch_creating"
-  | "set_branch_url"
+  | "set_branch"
   | "set_is_loading"
   | "set_is_places_modal_open";
 
@@ -82,6 +82,7 @@ type EntryDraftState = {
   entry: CreateEntryInput;
   loading: boolean;
   trip: Trip | null;
+  branchName: string;
   branchUrl: string;
   lastSaveTS: string;
   creatingPost: boolean;
@@ -230,10 +231,11 @@ export function userEntryReducer(
         creatingBranch: action.value,
       };
     }
-    case "set_branch_url": {
+    case "set_branch": {
       return {
         ...state,
-        branchUrl: action.value,
+        branchName: action.value.name,
+        branchUrl: action.value.url,
       };
     }
     case "add_image_metadata": {
@@ -282,7 +284,8 @@ function initState(trip_id: number): EntryDraftState {
     loading: true,
     lastSaveTS: "",
     trip: null,
-    branchUrl: "",
+    branchName: "",
+    branchUrl: "", // technically could derive this from branchName but eh
     creatingPost: false,
     creatingBranch: false,
     images: [],
@@ -562,7 +565,7 @@ export function EntryDraftProvider({
         });
       });
 
-      await Promise.all(createImagesPromises);
+      await Promise.all([...createImagesPromises, ...createPlacesPromises]);
     } catch (err) {
       Alert.alert("Error saving to DB", JSON.stringify(err));
       dispatch({ type: "set_is_post_creating", value: false });
@@ -603,7 +606,9 @@ export function EntryDraftProvider({
     // Finally, make the commit on github
     try {
       const timestamp = Date.now();
+      // TODO: be able to push new commits on an existing branch
       const newBranch = `app-${trip.slug}-${entrySlug}-${timestamp}`;
+
       const files: GitHubFile[] = [
         {
           path: `${TRIPS_LIST_PATH}/${trip.slug}/${entrySlug}.md`,
@@ -621,7 +626,10 @@ export function EntryDraftProvider({
         files,
       });
 
-      dispatch({ type: "set_branch_url", value: commitResult.branchUrl });
+      dispatch({
+        type: "set_branch",
+        value: { url: commitResult.branchUrl, name: newBranch },
+      });
     } catch (err) {
       Alert.alert("Error making branch", JSON.stringify(err));
       dispatch({ type: "set_is_post_creating", value: false });
