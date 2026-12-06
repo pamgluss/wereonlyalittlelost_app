@@ -328,6 +328,13 @@ export async function markEntryPublished(id: number): Promise<void> {
 }
 
 // Place helpers
+export async function listPlaces(limit: number = 3): Promise<PlaceT[]> {
+  const db = await getDb();
+  return db.getAllAsync<PlaceT>(
+    "SELECT * FROM places ORDER BY position, id LIMIT ?",
+    limit,
+  );
+}
 
 export async function listPlacesByEntryId(entryId: number): Promise<PlaceT[]> {
   const db = await getDb();

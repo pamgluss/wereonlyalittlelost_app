@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  FlatList,
   Image,
   Linking,
   Pressable,
@@ -17,20 +18,21 @@ import { BLOG_BASE_BRANCH, BLOG_OWNER, BLOG_REPO } from "@/constants/blog";
 import { BottomTabInset, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { getCredential } from "@/lib/credentials";
+import { listPlaces } from "@/lib/db";
 import { createCommitWithFiles } from "@/lib/github";
 import { getLastUploadedPhotos, Photo } from "@/lib/lib-photo";
 import {
   PLACEHOLDER_PNG_BASE64,
   PLACEHOLDER_PNG_BYTES,
 } from "@/lib/placeholder-image";
-import { PlaceSearchResult } from "@/lib/places";
+import { PlaceSearchResult, PlaceT } from "@/lib/places";
 import {
   R2_ACCOUNT_ID,
   R2_BUCKET,
   R2_PUBLIC_URL_BASE,
   uploadToR2,
 } from "@/lib/r2";
-import { styles as sharedStyles } from "@/styles/styles";
+import { listStyles, styles as sharedStyles } from "@/styles/styles";
 
 type RunState = "idle" | "running" | "success" | "error";
 
@@ -51,6 +53,7 @@ export default function ScratchScreen() {
     null,
   );
   const [placesModalOpen, setPlacesModalOpen] = useState(false);
+  const [loadedPlaces, setLoadedPlaces] = useState<PlaceT[]>([]);
 
   const [photosLimit, setPhotosLimit] = useState("3");
   const [photosState, setPhotosState] = useState<Photo[]>([]);
@@ -146,6 +149,21 @@ export default function ScratchScreen() {
   async function fetchPhotosFromDB() {
     const photos = await getLastUploadedPhotos(photosLimit);
     setPhotosState(photos);
+  }
+
+  async function fetchPlacesFromDB() {
+    const places = await listPlaces();
+    setLoadedPlaces(places);
+  }
+
+  function renderPlaceItem(item: PlaceT) {
+    return (
+      <ThemedView type="backgroundElement" style={[localStyles.resultCard]}>
+        <ThemedText type="smallBold">{item.name}</ThemedText>
+        <ThemedText type="smallBold">{item.created_at}</ThemedText>
+        <ThemedText type="smallBold">{item.entry_id}</ThemedText>
+      </ThemedView>
+    );
   }
 
   const contentPaddingBottom = insets.bottom + BottomTabInset + Spacing.four;
@@ -288,12 +306,25 @@ export default function ScratchScreen() {
             onChoosePlace={(place) => setChosenPlace(place)}
           />
           {chosenPlace && <ThemedText>Chose: {chosenPlace.name}</ThemedText>}
+          <FlatList
+            contentContainerStyle={listStyles.listContent}
+            data={loadedPlaces}
+            keyExtractor={(place) => String(place.id)}
+            renderItem={({ item }) => renderPlaceItem(item)}
+          />
           <Button
             label="Add Place"
             style={styles.rowButton}
             onPress={() => {
               setChosenPlace(null);
               setPlacesModalOpen(true);
+            }}
+          />
+          <Button
+            label="Fetch Places from DB"
+            style={styles.rowButton}
+            onPress={() => {
+              fetchPlacesFromDB();
             }}
           />
         </ThemedView>
