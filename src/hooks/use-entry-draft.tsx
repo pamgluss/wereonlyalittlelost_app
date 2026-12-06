@@ -1,4 +1,5 @@
 import {
+  addPlace,
   createEntry,
   CreateEntryInput,
   getEntryByTripAndSlug,
@@ -29,6 +30,7 @@ import {
   imageFileToMarkdownImage,
   titleToSlug,
 } from "@/lib/markdown-helpers";
+import { PlaceSearchResult } from "@/lib/places";
 import {
   contentTypeFor,
   formatR2KeyFromPath,
@@ -52,16 +54,18 @@ type Actions =
   | "edit_rating"
   | "change_draft_status"
   | "edit_body_markdown"
-  | "insert_image_in_body_markdown"
+  | "insert_asset_in_body_markdown"
   | "add_image_metadata"
+  | "add_place_to_post"
   | "update_image_metadata"
   | "update_cursor_selection_index"
   | "set_trip_details"
   | "set_is_post_creating"
   | "set_last_save_date"
   | "set_is_branch_creating"
-  | "set_branch_url"
-  | "set_is_loading";
+  | "set_branch"
+  | "set_is_loading"
+  | "set_is_places_modal_open";
 
 type FormAction = {
   type: Actions;
@@ -78,12 +82,15 @@ type EntryDraftState = {
   entry: CreateEntryInput;
   loading: boolean;
   trip: Trip | null;
+  branchName: string;
   branchUrl: string;
   lastSaveTS: string;
   creatingPost: boolean;
   creatingBranch: boolean;
   images: ImageMetadata[];
   cursorPosition: number;
+  showPlaceModal: boolean;
+  places: PlaceSearchResult[];
 };
 
 // What consumers get back from useEntryDraft()
@@ -172,12 +179,11 @@ export function userEntryReducer(
         },
       };
     }
-    case "insert_image_in_body_markdown": {
+    case "insert_asset_in_body_markdown": {
       let bodyMarkdownCopy = state.entry.body_markdown ?? "";
-      const markdownForImage = `\n${imageFileToMarkdownImage(action.value)}\n`;
       bodyMarkdownCopy =
         bodyMarkdownCopy.slice(0, state.cursorPosition) +
-        markdownForImage +
+        action.value +
         bodyMarkdownCopy.slice(state.cursorPosition);
 
       return {
@@ -186,7 +192,13 @@ export function userEntryReducer(
           ...state.entry,
           body_markdown: bodyMarkdownCopy,
         },
-        cursorPosition: (state.cursorPosition += markdownForImage.length),
+        cursorPosition: (state.cursorPosition += action.value.length),
+      };
+    }
+    case "add_place_to_post": {
+      return {
+        ...state,
+        places: [...state.places, action.value],
       };
     }
     case "set_trip_details": {
@@ -219,10 +231,11 @@ export function userEntryReducer(
         creatingBranch: action.value,
       };
     }
-    case "set_branch_url": {
+    case "set_branch": {
       return {
         ...state,
-        branchUrl: action.value,
+        branchName: action.value.name,
+        branchUrl: action.value.url,
       };
     }
     case "add_image_metadata": {
@@ -241,6 +254,12 @@ export function userEntryReducer(
       return {
         ...state,
         cursorPosition: Number(action.value),
+      };
+    }
+    case "set_is_places_modal_open": {
+      return {
+        ...state,
+        showPlaceModal: action.value,
       };
     }
   }
@@ -265,10 +284,13 @@ function initState(trip_id: number): EntryDraftState {
     loading: true,
     lastSaveTS: "",
     trip: null,
-    branchUrl: "",
+    branchName: "",
+    branchUrl: "", // technically could derive this from branchName but eh
     creatingPost: false,
     creatingBranch: false,
     images: [],
+    showPlaceModal: false,
+    places: [],
     cursorPosition: 0,
   };
 }
@@ -311,9 +333,10 @@ export function EntryDraftProvider({
       //   });
       // } catch (error) {}
 
+      const markdownForImage = `\n${imageFileToMarkdownImage(String(croppedAsset.fileName))}\n`;
       dispatch({
-        type: "insert_image_in_body_markdown",
-        value: croppedAsset.fileName,
+        type: "insert_asset_in_body_markdown",
+        value: markdownForImage,
       });
 
       const path = `images/${croppedAsset.fileName}`;
@@ -520,14 +543,29 @@ export function EntryDraftProvider({
 
       const createImagesPromises = state.images.map((image, index) => {
         return addPhoto({
-          entry_id: entry_id,
+          entry_id,
           local_uri: image.uri,
           remote_url: image.remote_url,
           position: index,
         });
       });
 
-      await Promise.all(createImagesPromises);
+      const createPlacesPromises = state.places.map((place, index) => {
+        const url = place.website
+          ? place.website
+          : place.googleMapsUrl
+            ? place.googleMapsUrl
+            : "";
+
+        return addPlace({
+          entry_id,
+          name: place.name,
+          url,
+          position: index,
+        });
+      });
+
+      await Promise.all([...createImagesPromises, ...createPlacesPromises]);
     } catch (err) {
       Alert.alert("Error saving to DB", JSON.stringify(err));
       dispatch({ type: "set_is_post_creating", value: false });
@@ -568,7 +606,9 @@ export function EntryDraftProvider({
     // Finally, make the commit on github
     try {
       const timestamp = Date.now();
+      // TODO: be able to push new commits on an existing branch
       const newBranch = `app-${trip.slug}-${entrySlug}-${timestamp}`;
+
       const files: GitHubFile[] = [
         {
           path: `${TRIPS_LIST_PATH}/${trip.slug}/${entrySlug}.md`,
@@ -586,7 +626,10 @@ export function EntryDraftProvider({
         files,
       });
 
-      dispatch({ type: "set_branch_url", value: commitResult.branchUrl });
+      dispatch({
+        type: "set_branch",
+        value: { url: commitResult.branchUrl, name: newBranch },
+      });
     } catch (err) {
       Alert.alert("Error making branch", JSON.stringify(err));
       dispatch({ type: "set_is_post_creating", value: false });

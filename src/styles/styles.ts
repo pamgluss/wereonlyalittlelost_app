@@ -2,6 +2,12 @@ import { MaxContentWidth, Spacing } from "@/constants/theme";
 import { StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
   contentContainer: {
     flexDirection: "row",
     justifyContent: "center",
@@ -157,5 +163,16 @@ export const viewStyles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 4,
     elevation: 5,
+  },
+});
+
+export const listStyles = StyleSheet.create({
+  list: {
+    backgroundColor: "#F5F7FA",
+  },
+  listContent: {
+    padding: 6,
+    gap: 12, // Uniform spacing between items
+    flexGrow: 1,
   },
 });
