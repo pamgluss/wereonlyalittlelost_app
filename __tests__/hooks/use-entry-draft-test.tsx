@@ -13,6 +13,7 @@ import { createEntry, Trip } from "@/lib/db";
 import { createCommitWithFiles } from "@/lib/github";
 import { addPhoto } from "@/lib/lib-photo";
 import { imageFileToMarkdownImage } from "@/lib/markdown-helpers";
+import { PlaceInputT, PlaceSearchResult } from "@/lib/places";
 import { uploadToR2 } from "@/lib/r2";
 
 // --- Mocks: everything that touches native modules or the network ---
@@ -61,6 +62,20 @@ const imageAsset = {
   width: 400,
   height: 300,
 } as ImagePicker.ImagePickerAsset;
+
+const mockPlaceResult: PlaceSearchResult = {
+  name: "Java on Ocean",
+  address: "123 Ocean Avenue, San Francisco CA 94127",
+  website: "www.example.com",
+  googleMapsUrl: "https://www.google.com/maps",
+};
+
+const mockPlaceInput: PlaceInputT = {
+  entry_id: 1,
+  name: mockPlaceResult.name,
+  url: mockPlaceResult.website!,
+  position: 0,
+};
 
 type State = Parameters<typeof userEntryReducer>[0];
 
@@ -221,6 +236,21 @@ describe("userEntryReducer", () => {
 
       expect(result.current.state.images.length).toBe(1);
       expect(result.current.state.images[0]).toBe(imageAsset);
+    });
+  });
+
+  describe("places", () => {
+    test("insert_asset_in_body_markdown appends a markdown place to the body", async () => {
+      const { result } = await renderEntryDraft();
+      const placeMarkdown = `[${mockPlaceResult.name}](${mockPlaceResult.website ? mockPlaceResult.website : mockPlaceResult.googleMapsUrl})`;
+      await act(async () => {
+        result.current.dispatch({
+          type: "insert_asset_in_body_markdown",
+          value: placeMarkdown,
+        });
+      });
+
+      expect(result.current.state.entry.body_markdown).toBe(placeMarkdown);
     });
   });
 });
