@@ -1,4 +1,5 @@
 import { Button } from "@/components/button";
+import MarkdownEditor from "@/components/markdown-editor";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import {
@@ -292,14 +293,6 @@ export default function EntryMarkdownScreen() {
             disabled={imagePaths.length === 0}
             style={styles.rowButton}
           />
-          <Button
-            label="Edit Markdown TODO"
-            onPress={() => {
-              console.log("TODO");
-            }}
-            disabled={imageMigrationState != "idle"}
-            style={styles.rowButton}
-          />
           {branchUrl ? (
             <Pressable onPress={() => Linking.openURL(branchUrl)}>
               <ThemedText type="link" style={styles.resultLink}>
@@ -307,11 +300,15 @@ export default function EntryMarkdownScreen() {
               </ThemedText>
             </Pressable>
           ) : null}
-          <ScrollView style={styles.container}>
-            <Text selectable style={styles.codeText}>
-              {markdown}
-            </Text>
-          </ScrollView>
+          {entry && (
+            <MarkdownEditor
+              entryId={entry.id}
+              markdown={markdown}
+              onMarkdownSave={() => {
+                console.log("todo");
+              }}
+            />
+          )}
         </ThemedView>
       </ScrollView>
     );

@@ -169,210 +169,213 @@ export default function ScratchScreen() {
   const contentPaddingBottom = insets.bottom + BottomTabInset + Spacing.four;
 
   return (
-    <ScrollView
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={[
-        styles.contentContainer,
-        {
-          paddingTop: insets.top + Spacing.four,
-          paddingBottom: contentPaddingBottom,
-        },
-      ]}
-    >
-      <ThemedView style={styles.container}>
-        <ThemedText type="subtitle" style={styles.title}>
-          Phase 1 scratch
-        </ThemedText>
-        <ThemedText
-          type="small"
-          themeColor="textSecondary"
-          style={styles.helpText}
-        >
-          Throwaway test buttons to prove the risky integrations work from React
-          Native. Delete this screen when all three are green.
-        </ThemedText>
-
-        <ThemedView style={styles.section}>
-          <ThemedText type="smallBold">GitHub Git Data API</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Creates branch{" "}
-            <ThemedText type="code">claude-test-{"{timestamp}"}</ThemedText> on{" "}
-            <ThemedText type="code">
-              {BLOG_OWNER}/{BLOG_REPO}
-            </ThemedText>{" "}
-            with a markdown + PNG committed atomically.
+    <>
+      <PlacesSearchModal
+        isVisible={placesModalOpen}
+        onClose={() => setPlacesModalOpen(false)}
+        onChoosePlace={(place) => setChosenPlace(place)}
+      />
+      <ScrollView
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={[
+          styles.contentContainer,
+          {
+            paddingTop: insets.top + Spacing.four,
+            paddingBottom: contentPaddingBottom,
+          },
+        ]}
+      >
+        <ThemedView style={styles.container}>
+          <ThemedText type="subtitle" style={styles.title}>
+            Scratch
+          </ThemedText>
+          <ThemedText
+            type="small"
+            themeColor="textSecondary"
+            style={styles.helpText}
+          >
+            Scratch page for testing integrations.
           </ThemedText>
 
-          <Pressable
-            onPress={runGithubTest}
-            disabled={githubState === "running"}
-            style={({ pressed }) => [
-              styles.button,
-              { backgroundColor: "#208AEF" },
-              pressed && styles.pressed,
-              githubState === "running" && styles.disabled,
-            ]}
-          >
-            <ThemedText type="smallBold" style={styles.buttonLabel}>
-              {githubState === "running" ? "Running…" : "Run GitHub test"}
+          <ThemedView style={styles.section}>
+            <ThemedText type="smallBold">GitHub Git Data API</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Creates branch{" "}
+              <ThemedText type="code">claude-test-{"{timestamp}"}</ThemedText>{" "}
+              on{" "}
+              <ThemedText type="code">
+                {BLOG_OWNER}/{BLOG_REPO}
+              </ThemedText>{" "}
+              with a markdown + PNG committed atomically.
             </ThemedText>
-          </Pressable>
 
-          {githubLog.length > 0 && (
-            <ThemedView type="backgroundElement" style={styles.logBox}>
-              {githubLog.map((entry, i) => (
-                <ThemedText key={i} type="code" style={styles.logEntry}>
-                  {i + 1}. {entry}
-                </ThemedText>
-              ))}
-            </ThemedView>
-          )}
-
-          {githubBranchUrl && (
-            <Pressable onPress={() => Linking.openURL(githubBranchUrl)}>
-              <ThemedText type="link" style={styles.resultLink}>
-                View branch on GitHub →
+            <Pressable
+              onPress={runGithubTest}
+              disabled={githubState === "running"}
+              style={({ pressed }) => [
+                styles.button,
+                { backgroundColor: "#208AEF" },
+                pressed && styles.pressed,
+                githubState === "running" && styles.disabled,
+              ]}
+            >
+              <ThemedText type="smallBold" style={styles.buttonLabel}>
+                {githubState === "running" ? "Running…" : "Run GitHub test"}
               </ThemedText>
             </Pressable>
-          )}
 
-          {githubError && (
-            <ThemedView type="backgroundElement" style={styles.errorBox}>
-              <ThemedText type="small" style={styles.errorText}>
-                {githubError}
-              </ThemedText>
-            </ThemedView>
-          )}
-        </ThemedView>
+            {githubLog.length > 0 && (
+              <ThemedView type="backgroundElement" style={styles.logBox}>
+                {githubLog.map((entry, i) => (
+                  <ThemedText key={i} type="code" style={styles.logEntry}>
+                    {i + 1}. {entry}
+                  </ThemedText>
+                ))}
+              </ThemedView>
+            )}
 
-        <ThemedView style={styles.section}>
-          <ThemedText type="smallBold">Cloudflare R2 upload</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Uploads a 1x1 PNG to{" "}
-            <ThemedText type="code">{R2_BUCKET}</ThemedText> at{" "}
-            <ThemedText type="code">
-              .claude-test/pixel-{"{timestamp}"}.png
-            </ThemedText>{" "}
-            and logs the public URL.
-          </ThemedText>
-
-          <Pressable
-            onPress={runR2Test}
-            disabled={r2State === "running"}
-            style={({ pressed }) => [
-              styles.button,
-              { backgroundColor: "#208AEF" },
-              pressed && styles.pressed,
-              r2State === "running" && styles.disabled,
-            ]}
-          >
-            <ThemedText type="smallBold" style={styles.buttonLabel}>
-              {r2State === "running" ? "Running…" : "Run R2 test"}
-            </ThemedText>
-          </Pressable>
-
-          {r2Log.length > 0 && (
-            <ThemedView type="backgroundElement" style={styles.logBox}>
-              {r2Log.map((entry, i) => (
-                <ThemedText key={i} type="code" style={styles.logEntry}>
-                  {i + 1}. {entry}
+            {githubBranchUrl && (
+              <Pressable onPress={() => Linking.openURL(githubBranchUrl)}>
+                <ThemedText type="link" style={styles.resultLink}>
+                  View branch on GitHub →
                 </ThemedText>
-              ))}
-            </ThemedView>
-          )}
+              </Pressable>
+            )}
 
-          {r2PublicUrl && (
-            <Pressable onPress={() => Linking.openURL(r2PublicUrl)}>
-              <ThemedText type="link" style={styles.resultLink}>
-                View uploaded file →
+            {githubError && (
+              <ThemedView type="backgroundElement" style={styles.errorBox}>
+                <ThemedText type="small" style={styles.errorText}>
+                  {githubError}
+                </ThemedText>
+              </ThemedView>
+            )}
+          </ThemedView>
+
+          <ThemedView style={styles.section}>
+            <ThemedText type="smallBold">Cloudflare R2 upload</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Uploads a 1x1 PNG to{" "}
+              <ThemedText type="code">{R2_BUCKET}</ThemedText> at{" "}
+              <ThemedText type="code">
+                .claude-test/pixel-{"{timestamp}"}.png
+              </ThemedText>{" "}
+              and logs the public URL.
+            </ThemedText>
+
+            <Pressable
+              onPress={runR2Test}
+              disabled={r2State === "running"}
+              style={({ pressed }) => [
+                styles.button,
+                { backgroundColor: "#208AEF" },
+                pressed && styles.pressed,
+                r2State === "running" && styles.disabled,
+              ]}
+            >
+              <ThemedText type="smallBold" style={styles.buttonLabel}>
+                {r2State === "running" ? "Running…" : "Run R2 test"}
               </ThemedText>
             </Pressable>
-          )}
 
-          {r2Error && (
-            <ThemedView type="backgroundElement" style={styles.errorBox}>
-              <ThemedText type="small" style={styles.errorText}>
-                {r2Error}
+            {r2Log.length > 0 && (
+              <ThemedView type="backgroundElement" style={styles.logBox}>
+                {r2Log.map((entry, i) => (
+                  <ThemedText key={i} type="code" style={styles.logEntry}>
+                    {i + 1}. {entry}
+                  </ThemedText>
+                ))}
+              </ThemedView>
+            )}
+
+            {r2PublicUrl && (
+              <Pressable onPress={() => Linking.openURL(r2PublicUrl)}>
+                <ThemedText type="link" style={styles.resultLink}>
+                  View uploaded file →
+                </ThemedText>
+              </Pressable>
+            )}
+
+            {r2Error && (
+              <ThemedView type="backgroundElement" style={styles.errorBox}>
+                <ThemedText type="small" style={styles.errorText}>
+                  {r2Error}
+                </ThemedText>
+              </ThemedView>
+            )}
+          </ThemedView>
+
+          <ThemedView style={styles.section}>
+            <ThemedText type="smallBold">Google Places search</ThemedText>
+            {chosenPlace && <ThemedText>Chose: {chosenPlace.name}</ThemedText>}
+            <FlatList
+              scrollEnabled={false} // dont need scroll if you're inside a ScrollView already
+              contentContainerStyle={listStyles.listContent}
+              data={loadedPlaces}
+              keyExtractor={(place) => String(place.id)}
+              renderItem={({ item }) => renderPlaceItem(item)}
+            />
+            <Button
+              label="Add Place"
+              style={styles.rowButton}
+              onPress={() => {
+                setChosenPlace(null);
+                setPlacesModalOpen(true);
+              }}
+            />
+            <Button
+              label="Fetch Places from DB"
+              style={styles.rowButton}
+              onPress={() => {
+                fetchPlacesFromDB();
+              }}
+            />
+          </ThemedView>
+          <ThemedView style={styles.section}>
+            <ThemedText type="smallBold">Photos</ThemedText>
+
+            <TextInput
+              inputMode="numeric"
+              value={photosLimit}
+              onChangeText={setPhotosLimit}
+              placeholderTextColor={theme.textSecondary}
+              style={[
+                styles.input,
+                {
+                  borderColor: theme.backgroundElement,
+                  color: theme.text,
+                  backgroundColor: theme.backgroundElement,
+                },
+              ]}
+            />
+
+            <Pressable
+              onPress={fetchPhotosFromDB}
+              style={({ pressed }) => [
+                styles.button,
+                { backgroundColor: "#208AEF" },
+                pressed && styles.pressed,
+              ]}
+            >
+              <ThemedText type="smallBold" style={styles.buttonLabel}>
+                Fetch Photos from DB
               </ThemedText>
-            </ThemedView>
-          )}
+            </Pressable>
+
+            {photosState.map((photo) => {
+              return (
+                <Image
+                  key={photo.id}
+                  source={{
+                    uri: String(photo.local_uri),
+                  }}
+                  style={{ width: 200, height: 200 }}
+                />
+              );
+            })}
+          </ThemedView>
         </ThemedView>
-
-        <ThemedView style={styles.section}>
-          <ThemedText type="smallBold">Google Places search</ThemedText>
-          <PlacesSearchModal
-            isVisible={placesModalOpen}
-            onClose={() => setPlacesModalOpen(false)}
-            onChoosePlace={(place) => setChosenPlace(place)}
-          />
-          {chosenPlace && <ThemedText>Chose: {chosenPlace.name}</ThemedText>}
-          <FlatList
-            contentContainerStyle={listStyles.listContent}
-            data={loadedPlaces}
-            keyExtractor={(place) => String(place.id)}
-            renderItem={({ item }) => renderPlaceItem(item)}
-          />
-          <Button
-            label="Add Place"
-            style={styles.rowButton}
-            onPress={() => {
-              setChosenPlace(null);
-              setPlacesModalOpen(true);
-            }}
-          />
-          <Button
-            label="Fetch Places from DB"
-            style={styles.rowButton}
-            onPress={() => {
-              fetchPlacesFromDB();
-            }}
-          />
-        </ThemedView>
-        <ThemedView style={styles.section}>
-          <ThemedText type="smallBold">Photos</ThemedText>
-
-          <TextInput
-            inputMode="numeric"
-            value={photosLimit}
-            onChangeText={setPhotosLimit}
-            placeholderTextColor={theme.textSecondary}
-            style={[
-              styles.input,
-              {
-                borderColor: theme.backgroundElement,
-                color: theme.text,
-                backgroundColor: theme.backgroundElement,
-              },
-            ]}
-          />
-
-          <Pressable
-            onPress={fetchPhotosFromDB}
-            style={({ pressed }) => [
-              styles.button,
-              { backgroundColor: "#208AEF" },
-              pressed && styles.pressed,
-            ]}
-          >
-            <ThemedText type="smallBold" style={styles.buttonLabel}>
-              Fetch Photos from DB
-            </ThemedText>
-          </Pressable>
-
-          {photosState.map((photo) => {
-            return (
-              <Image
-                key={photo.id}
-                source={{
-                  uri: String(photo.local_uri),
-                }}
-                style={{ width: 200, height: 200 }}
-              />
-            );
-          })}
-        </ThemedView>
-      </ThemedView>
-    </ScrollView>
+      </ScrollView>
+    </>
   );
 }
 

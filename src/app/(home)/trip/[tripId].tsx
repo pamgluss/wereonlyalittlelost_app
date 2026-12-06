@@ -21,6 +21,7 @@ import {
   fetchFileContentsFromRepo,
   GithubContentsAPIResp,
 } from "@/lib/github";
+import { deleteEntryAndAllAssets } from "@/lib/lib-entry";
 import { parseMarkdownHeading } from "@/lib/markdown-helpers";
 import { styles } from "@/styles/styles";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -58,6 +59,16 @@ export default function TripScreen() {
       refresh();
     }, [refresh]),
   );
+
+  async function handleDeleteEntry(entryId: number) {
+    const results = await deleteEntryAndAllAssets(entryId);
+    if (results.error) {
+      setError(results.error);
+      return;
+    }
+    console.log(results);
+    getAndSetEntries();
+  }
 
   async function handleSyncEntries(trip: Trip | null) {
     if (!trip) {
@@ -184,17 +195,25 @@ export default function TripScreen() {
             </ThemedText>
             <ThemedView type="backgroundElement" style={styles.buttonRow}>
               <Button
-                label="View Markdown"
-                onPress={() =>
+                label="View"
+                onPress={() => {
                   router.push({
                     pathname: "/trip/[tripId]/[entrySlug]",
                     params: {
                       tripId: String(trip?.id),
                       entrySlug: String(entry.slug),
                     },
-                  })
-                }
-                style={styles.rowButton}
+                  });
+                }}
+                style={{ flex: 3 }}
+              />
+              <Button
+                label="Delete"
+                variant="danger"
+                onPress={() => {
+                  handleDeleteEntry(entry.id);
+                }}
+                style={{ flex: 1 }}
               />
             </ThemedView>
           </ThemedView>
