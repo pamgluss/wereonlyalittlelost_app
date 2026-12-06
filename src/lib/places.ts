@@ -2,7 +2,19 @@
  * Library for Google Places API
  */
 
-export type Place = {
+export type PlaceInputT = {
+  entry_id: number;
+  name: string;
+  url: string;
+  position?: number;
+  created_at: number;
+};
+
+export type PlaceT = PlaceInputT & {
+  id: number;
+};
+
+export type PlaceSearchResult = {
   name: string;
   address: string;
   website: string | null;
@@ -22,7 +34,7 @@ export async function searchPlaces(opts: {
   apiKey: string;
   query: string;
   maxResults?: number;
-}): Promise<Place[]> {
+}): Promise<PlaceSearchResult[]> {
   const { apiKey, query, maxResults = 5 } = opts;
   const res = await fetch(
     "https://places.googleapis.com/v1/places:searchText",

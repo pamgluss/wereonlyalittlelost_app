@@ -1,4 +1,5 @@
 import * as SQLite from "expo-sqlite";
+import { PlaceInputT, PlaceT } from "./places";
 
 const DB_NAME = "wereonlyalittlelost.db";
 
@@ -34,15 +35,6 @@ export type Entry = {
 };
 
 type WriterSource = "app" | "blog";
-
-export type Place = {
-  id: number;
-  entry_id: number;
-  name: string;
-  url: string;
-  position: number;
-  created_at: number;
-};
 
 type EntryRow = Omit<Entry, "tags" | "draft"> & {
   tags: string;
@@ -337,20 +329,15 @@ export async function markEntryPublished(id: number): Promise<void> {
 
 // Place helpers
 
-export async function listPlacesByEntryId(entryId: number): Promise<Place[]> {
+export async function listPlacesByEntryId(entryId: number): Promise<PlaceT[]> {
   const db = await getDb();
-  return db.getAllAsync<Place>(
+  return db.getAllAsync<PlaceT>(
     "SELECT * FROM places WHERE entry_id = ? ORDER BY position, id",
     entryId,
   );
 }
 
-export async function addPlace(input: {
-  entry_id: number;
-  name: string;
-  url: string;
-  position?: number;
-}): Promise<Place> {
+export async function addPlace(input: PlaceInputT): Promise<PlaceT> {
   const db = await getDb();
   const now = Date.now();
   const result = await db.runAsync(

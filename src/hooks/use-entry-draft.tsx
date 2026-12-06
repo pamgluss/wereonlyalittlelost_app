@@ -29,6 +29,7 @@ import {
   imageFileToMarkdownImage,
   titleToSlug,
 } from "@/lib/markdown-helpers";
+import { PlaceSearchResult } from "@/lib/places";
 import {
   contentTypeFor,
   formatR2KeyFromPath,
@@ -52,8 +53,9 @@ type Actions =
   | "edit_rating"
   | "change_draft_status"
   | "edit_body_markdown"
-  | "insert_image_in_body_markdown"
+  | "insert_asset_in_body_markdown"
   | "add_image_metadata"
+  | "add_place_to_post"
   | "update_image_metadata"
   | "update_cursor_selection_index"
   | "set_trip_details"
@@ -61,7 +63,8 @@ type Actions =
   | "set_last_save_date"
   | "set_is_branch_creating"
   | "set_branch_url"
-  | "set_is_loading";
+  | "set_is_loading"
+  | "set_is_places_modal_open";
 
 type FormAction = {
   type: Actions;
@@ -84,6 +87,8 @@ type EntryDraftState = {
   creatingBranch: boolean;
   images: ImageMetadata[];
   cursorPosition: number;
+  showPlaceModal: boolean;
+  places: PlaceSearchResult[];
 };
 
 // What consumers get back from useEntryDraft()
@@ -172,12 +177,11 @@ export function userEntryReducer(
         },
       };
     }
-    case "insert_image_in_body_markdown": {
+    case "insert_asset_in_body_markdown": {
       let bodyMarkdownCopy = state.entry.body_markdown ?? "";
-      const markdownForImage = `\n${imageFileToMarkdownImage(action.value)}\n`;
       bodyMarkdownCopy =
         bodyMarkdownCopy.slice(0, state.cursorPosition) +
-        markdownForImage +
+        action.value +
         bodyMarkdownCopy.slice(state.cursorPosition);
 
       return {
@@ -186,7 +190,13 @@ export function userEntryReducer(
           ...state.entry,
           body_markdown: bodyMarkdownCopy,
         },
-        cursorPosition: (state.cursorPosition += markdownForImage.length),
+        cursorPosition: (state.cursorPosition += action.value.length),
+      };
+    }
+    case "add_place_to_post": {
+      return {
+        ...state,
+        places: [...state.places, action.value],
       };
     }
     case "set_trip_details": {
@@ -243,6 +253,12 @@ export function userEntryReducer(
         cursorPosition: Number(action.value),
       };
     }
+    case "set_is_places_modal_open": {
+      return {
+        ...state,
+        showPlaceModal: action.value,
+      };
+    }
   }
 }
 
@@ -269,6 +285,8 @@ function initState(trip_id: number): EntryDraftState {
     creatingPost: false,
     creatingBranch: false,
     images: [],
+    showPlaceModal: false,
+    places: [],
     cursorPosition: 0,
   };
 }
@@ -311,9 +329,10 @@ export function EntryDraftProvider({
       //   });
       // } catch (error) {}
 
+      const markdownForImage = `\n${imageFileToMarkdownImage(String(croppedAsset.fileName))}\n`;
       dispatch({
-        type: "insert_image_in_body_markdown",
-        value: croppedAsset.fileName,
+        type: "insert_asset_in_body_markdown",
+        value: markdownForImage,
       });
 
       const path = `images/${croppedAsset.fileName}`;

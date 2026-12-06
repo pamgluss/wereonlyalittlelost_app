@@ -9,6 +9,7 @@ import { styles } from "@/styles/styles";
 
 import { Button } from "@/components/button";
 import { ImageThumbnailStrip } from "@/components/image-thumbnail-strip";
+import { PlacesSearchModal } from "@/components/places-search-modal";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, Spacing } from "@/constants/theme";
@@ -37,6 +38,22 @@ export default function NewEntryBodyForm() {
       ]}
     >
       <ThemedView style={styles.container}>
+        {state.showPlaceModal ? (
+          <PlacesSearchModal
+            isVisible={state.showPlaceModal}
+            onClose={() =>
+              dispatch({ type: "set_is_places_modal_open", value: false })
+            }
+            onChoosePlace={(place) => {
+              const placeMarkdown = `\n[${place.name}](${place.website ? place.website : place.googleMapsUrl})\n`;
+              dispatch({
+                type: "insert_asset_in_body_markdown",
+                value: placeMarkdown,
+              });
+              dispatch({ type: "add_place_to_post", value: place });
+            }}
+          />
+        ) : null}
         <ThemedText type="subtitle">{state.entry.title}</ThemedText>
         {state.lastSaveTS ? (
           <ThemedText type="subtitle">
@@ -87,10 +104,10 @@ export default function NewEntryBodyForm() {
               }}
             />
             <Button
-              label="Add Place (TODO)"
+              label="Add Place"
               style={styles.rowButton}
               onPress={() => {
-                console.log("todo");
+                dispatch({ type: "set_is_places_modal_open", value: true });
               }}
             />
           </ThemedView>

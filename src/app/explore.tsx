@@ -9,6 +9,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Button } from "@/components/button";
+import { PlacesSearchModal } from "@/components/places-search-modal";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BLOG_BASE_BRANCH, BLOG_OWNER, BLOG_REPO } from "@/constants/blog";
@@ -21,7 +23,7 @@ import {
   PLACEHOLDER_PNG_BASE64,
   PLACEHOLDER_PNG_BYTES,
 } from "@/lib/placeholder-image";
-import { Place, searchPlaces } from "@/lib/places";
+import { PlaceSearchResult } from "@/lib/places";
 import {
   R2_ACCOUNT_ID,
   R2_BUCKET,
@@ -45,12 +47,10 @@ export default function ScratchScreen() {
   const [r2Error, setR2Error] = useState<string | null>(null);
   const [r2PublicUrl, setR2PublicUrl] = useState<string | null>(null);
 
-  const [placesQuery, setPlacesQuery] = useState(
-    "Idletime Brewing Company Stowe VT",
+  const [chosenPlace, setChosenPlace] = useState<PlaceSearchResult | null>(
+    null,
   );
-  const [placesState, setPlacesState] = useState<RunState>("idle");
-  const [placesResults, setPlacesResults] = useState<Place[]>([]);
-  const [placesError, setPlacesError] = useState<string | null>(null);
+  const [placesModalOpen, setPlacesModalOpen] = useState(false);
 
   const [photosLimit, setPhotosLimit] = useState("3");
   const [photosState, setPhotosState] = useState<Photo[]>([]);
@@ -140,36 +140,6 @@ export default function ScratchScreen() {
     } catch (err) {
       setR2Error(err instanceof Error ? err.message : String(err));
       setR2State("error");
-    }
-  }
-
-  async function runPlacesTest() {
-    setPlacesState("running");
-    setPlacesResults([]);
-    setPlacesError(null);
-
-    const apiKey = await getCredential("google_places_key");
-    if (!apiKey) {
-      setPlacesError(
-        "No Google Places API key in storage. Set it in the Settings tab first.",
-      );
-      setPlacesState("error");
-      return;
-    }
-    const query = placesQuery.trim();
-    if (!query) {
-      setPlacesError("Enter a search query first.");
-      setPlacesState("error");
-      return;
-    }
-
-    try {
-      const results = await searchPlaces({ apiKey, query, maxResults: 5 });
-      setPlacesResults(results);
-      setPlacesState("success");
-    } catch (err) {
-      setPlacesError(err instanceof Error ? err.message : String(err));
-      setPlacesState("error");
     }
   }
 
@@ -312,85 +282,20 @@ export default function ScratchScreen() {
 
         <ThemedView style={styles.section}>
           <ThemedText type="smallBold">Google Places search</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Text query → Places API (New) → top 5 results with name, address,
-            website.
-          </ThemedText>
-
-          <TextInput
-            value={placesQuery}
-            onChangeText={setPlacesQuery}
-            editable={placesState !== "running"}
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder="e.g. Idletime Brewing Company Stowe VT"
-            placeholderTextColor={theme.textSecondary}
-            style={[
-              styles.input,
-              {
-                borderColor: theme.backgroundElement,
-                color: theme.text,
-                backgroundColor: theme.backgroundElement,
-              },
-            ]}
+          <PlacesSearchModal
+            isVisible={placesModalOpen}
+            onClose={() => setPlacesModalOpen(false)}
+            onChoosePlace={(place) => setChosenPlace(place)}
           />
-
-          <Pressable
-            onPress={runPlacesTest}
-            disabled={placesState === "running"}
-            style={({ pressed }) => [
-              styles.button,
-              { backgroundColor: "#208AEF" },
-              pressed && styles.pressed,
-              placesState === "running" && styles.disabled,
-            ]}
-          >
-            <ThemedText type="smallBold" style={styles.buttonLabel}>
-              {placesState === "running" ? "Searching…" : "Run Places test"}
-            </ThemedText>
-          </Pressable>
-
-          {placesResults.length > 0 && (
-            <ThemedView style={styles.resultsList}>
-              {placesResults.map((p, i) => (
-                <ThemedView
-                  key={i}
-                  type="backgroundElement"
-                  style={styles.resultCard}
-                >
-                  <ThemedText type="smallBold">{p.name}</ThemedText>
-                  {p.address ? (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {p.address}
-                    </ThemedText>
-                  ) : null}
-                  {p.website ? (
-                    <Pressable onPress={() => Linking.openURL(p.website!)}>
-                      <ThemedText type="link">{p.website}</ThemedText>
-                    </Pressable>
-                  ) : (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      (no website)
-                    </ThemedText>
-                  )}
-                </ThemedView>
-              ))}
-            </ThemedView>
-          )}
-
-          {placesState === "success" && placesResults.length === 0 && (
-            <ThemedText type="small" themeColor="textSecondary">
-              No results.
-            </ThemedText>
-          )}
-
-          {placesError && (
-            <ThemedView type="backgroundElement" style={styles.errorBox}>
-              <ThemedText type="small" style={styles.errorText}>
-                {placesError}
-              </ThemedText>
-            </ThemedView>
-          )}
+          {chosenPlace && <ThemedText>Chose: {chosenPlace.name}</ThemedText>}
+          <Button
+            label="Add Place"
+            style={styles.rowButton}
+            onPress={() => {
+              setChosenPlace(null);
+              setPlacesModalOpen(true);
+            }}
+          />
         </ThemedView>
         <ThemedView style={styles.section}>
           <ThemedText type="smallBold">Photos</ThemedText>
@@ -412,12 +317,10 @@ export default function ScratchScreen() {
 
           <Pressable
             onPress={fetchPhotosFromDB}
-            disabled={placesState === "running"}
             style={({ pressed }) => [
               styles.button,
               { backgroundColor: "#208AEF" },
               pressed && styles.pressed,
-              placesState === "running" && styles.disabled,
             ]}
           >
             <ThemedText type="smallBold" style={styles.buttonLabel}>
