@@ -125,6 +125,40 @@ describe("useEntryDraft", () => {
   });
 });
 
+describe("pickImageFromGallery", () => {
+  test("inserts the image into the markdown and saves its metadata", async () => {
+    mockRequestPermissions.mockResolvedValue({
+      granted: true,
+    } as ImagePicker.MediaLibraryPermissionResponse);
+    mockLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [imageAsset],
+    });
+
+    const expectedMarkdown = imageFileToMarkdownImage(imageAsset.fileName!);
+
+    const { result } = await renderEntryDraft();
+
+    await act(async () => {
+      await result.current.pickImageFromGallery();
+    });
+
+    expect(result.current.state.entry.body_markdown).toContain(
+      expectedMarkdown,
+    );
+    expect(result.current.state.images.length).toBe(1);
+    expect(result.current.state.images).toStrictEqual([
+      {
+        path: `images/${imageAsset.fileName}`,
+        uri: imageAsset.uri,
+        width: imageAsset.width,
+        height: imageAsset.height,
+        caption: "",
+      },
+    ]);
+  });
+});
+
 describe("userEntryReducer", () => {
   describe("entry fields", () => {
     test("edit_body_markdown replaces the body", async () => {
@@ -264,6 +298,5 @@ void [
   mockAddPhoto,
   mockUploadToR2,
   mockCreateCommitWithFiles,
-  mockRequestPermissions,
   mockLaunchImageLibrary,
 ];
