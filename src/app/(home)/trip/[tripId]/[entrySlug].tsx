@@ -1,4 +1,5 @@
 import { Button } from "@/components/button";
+import MarkdownEditor from "@/components/markdown-editor";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import {
@@ -35,6 +36,7 @@ import { styles, viewStyles } from "@/styles/styles";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import {
+  Alert,
   Linking,
   Modal,
   Pressable,
@@ -75,6 +77,23 @@ export default function EntryMarkdownScreen() {
   const [branchUrl, setBranchUrl] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [imagePaths, setImagePaths] = useState<string[]>([]);
+
+  // TODO: For now no image/place support
+  const saveEntryEdit = async (markdown: string) => {
+    if (!entry) {
+      Alert.alert("Missing entry");
+      return;
+    }
+    try {
+      const encodedMarkdown = btoa(markdown);
+      await updateEntry(entry.id, {
+        body_markdown: encodedMarkdown,
+      });
+    } catch (err) {
+      Alert.alert("Error encoding markdown", JSON.stringify(err));
+      return;
+    }
+  };
 
   async function getAndSetMarkdown() {
     const entryRow = await getEntryByTripAndSlug(id, entrySlug);
@@ -225,10 +244,7 @@ export default function EntryMarkdownScreen() {
     // If nothing went wrong:
     setImageMigrationState("done");
 
-    await updateEntry(entry.id, {
-      // body_markdown is stored base64-encoded (as GitHub returns it)
-      body_markdown: btoa(editedMarkdown),
-    });
+    await saveEntryEdit(editedMarkdown);
     setMarkdown(editedMarkdown);
 
     // Wait a while then clear the state
@@ -292,14 +308,6 @@ export default function EntryMarkdownScreen() {
             disabled={imagePaths.length === 0}
             style={styles.rowButton}
           />
-          <Button
-            label="Edit Markdown TODO"
-            onPress={() => {
-              console.log("TODO");
-            }}
-            disabled={imageMigrationState != "idle"}
-            style={styles.rowButton}
-          />
           {branchUrl ? (
             <Pressable onPress={() => Linking.openURL(branchUrl)}>
               <ThemedText type="link" style={styles.resultLink}>
@@ -307,11 +315,13 @@ export default function EntryMarkdownScreen() {
               </ThemedText>
             </Pressable>
           ) : null}
-          <ScrollView style={styles.container}>
-            <Text selectable style={styles.codeText}>
-              {markdown}
-            </Text>
-          </ScrollView>
+          {entry && (
+            <MarkdownEditor
+              entryId={entry.id}
+              markdown={markdown}
+              onMarkdownSave={(markdown) => saveEntryEdit(markdown)}
+            />
+          )}
         </ThemedView>
       </ScrollView>
     );
