@@ -80,22 +80,6 @@ export const styles = StyleSheet.create({
     marginBottom: 15,
     textAlign: "center",
   },
-  button: {
-    flex: 1,
-    paddingVertical: Spacing.three,
-    borderRadius: Spacing.two,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  saveButton: {
-    backgroundColor: "#208AEF",
-  },
-  saveButtonLabel: {
-    color: "white",
-  },
-  cancelButton: {
-    borderWidth: 1,
-  },
   pressed: {
     opacity: 0.7,
   },

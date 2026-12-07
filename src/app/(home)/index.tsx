@@ -1,8 +1,9 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, TextInput } from "react-native";
+import { ScrollView, TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Button } from "@/components/button";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { TripCard } from "@/components/trip-card";
@@ -87,15 +88,11 @@ export default function HomeScreen() {
     >
       <ThemedView style={styles.container}>
         <ThemedView style={styles.headerRow}>
-          <ThemedText type="subtitle">Trips</ThemedText>
+          <ThemedText type="subtitle" style={{ flex: 3 }}>
+            Trips
+          </ThemedText>
           {!showForm && (
-            <Pressable
-              onPress={openForm}
-              hitSlop={8}
-              style={({ pressed }) => [pressed && styles.pressed]}
-            >
-              <ThemedText type="link">+ New trip</ThemedText>
-            </Pressable>
+            <Button onPress={openForm} label="+ New trip" style={{ flex: 1 }} />
           )}
         </ThemedView>
 
@@ -152,32 +149,17 @@ export default function HomeScreen() {
             )}
 
             <ThemedView style={styles.buttonRow}>
-              <Pressable
+              <Button
                 onPress={saveTrip}
                 disabled={saving}
-                style={({ pressed }) => [
-                  styles.button,
-                  styles.saveButton,
-                  pressed && styles.pressed,
-                  saving && styles.disabled,
-                ]}
-              >
-                <ThemedText type="smallBold" style={styles.saveButtonLabel}>
-                  {saving ? "Saving…" : "Save"}
-                </ThemedText>
-              </Pressable>
-              <Pressable
+                label={saving ? "Saving…" : "Save"}
+              />
+              <Button
                 onPress={cancelForm}
                 disabled={saving}
-                style={({ pressed }) => [
-                  styles.button,
-                  styles.cancelButton,
-                  { borderColor: theme.background },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <ThemedText type="smallBold">Cancel</ThemedText>
-              </Pressable>
+                label="Cancel"
+                variant="danger"
+              />
             </ThemedView>
           </ThemedView>
         )}

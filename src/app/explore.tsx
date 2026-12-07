@@ -295,21 +295,23 @@ export default function ScratchScreen() {
               keyExtractor={(place) => String(place.id)}
               renderItem={({ item }) => renderPlaceItem(item)}
             />
-            <Button
-              label="Add Place"
-              style={styles.rowButton}
-              onPress={() => {
-                setChosenPlace(null);
-                setPlacesModalOpen(true);
-              }}
-            />
-            <Button
-              label="Fetch Places from DB"
-              style={styles.rowButton}
-              onPress={() => {
-                fetchPlacesFromDB();
-              }}
-            />
+            <ThemedView style={styles.buttonRow}>
+              <Button
+                label="Test Place Search"
+                style={styles.rowButton}
+                onPress={() => {
+                  setChosenPlace(null);
+                  setPlacesModalOpen(true);
+                }}
+              />
+              <Button
+                label="Fetch Places from DB"
+                style={styles.rowButton}
+                onPress={() => {
+                  fetchPlacesFromDB();
+                }}
+              />
+            </ThemedView>
           </ThemedView>
           <ThemedView style={styles.section}>
             <ThemedText type="smallBold">Photos</ThemedText>

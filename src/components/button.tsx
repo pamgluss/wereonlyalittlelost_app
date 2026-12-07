@@ -53,6 +53,7 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
+    flex: 1,
     paddingVertical: Spacing.three,
     borderRadius: Spacing.two,
     alignItems: "center",
@@ -78,9 +79,13 @@ const primaryStyles = StyleSheet.create({
 
 const secondaryStyles = StyleSheet.create({
   buttonBody: {
-    backgroundColor: "#efb105",
+    backgroundColor: "white",
+    borderColor: "#efd105",
+    borderWidth: 2,
   },
-  label: {},
+  label: {
+    color: "#2e2e2e",
+  },
 });
 
 const dangerStyles = StyleSheet.create({
