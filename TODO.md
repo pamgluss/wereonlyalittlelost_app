@@ -12,4 +12,6 @@
 - [] Be able to caption a photo
 - [x] You should be able to save a trip to the app without pushing it to the repo
 - [] The app should be able to make follow up commits instead of always making new branches
-- [] You should be able to edit and delete posts
+- [x] You should be able to edit and delete posts
+- [] When you edit a post you should be able to add new photos and places
+- [] newEntry and editing an existing entry should reuse the component

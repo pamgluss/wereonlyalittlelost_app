@@ -66,7 +66,6 @@ export default function TripScreen() {
       setError(results.error);
       return;
     }
-    console.log(results);
     getAndSetEntries();
   }
 
