@@ -36,6 +36,7 @@ import { styles, viewStyles } from "@/styles/styles";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import {
+  Alert,
   Linking,
   Modal,
   Pressable,
@@ -76,6 +77,23 @@ export default function EntryMarkdownScreen() {
   const [branchUrl, setBranchUrl] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [imagePaths, setImagePaths] = useState<string[]>([]);
+
+  // TODO: For now no image/place support
+  const saveEntryEdit = async (markdown: string) => {
+    if (!entry) {
+      Alert.alert("Missing entry");
+      return;
+    }
+    try {
+      const encodedMarkdown = btoa(markdown);
+      await updateEntry(entry.id, {
+        body_markdown: encodedMarkdown,
+      });
+    } catch (err) {
+      Alert.alert("Error encoding markdown", JSON.stringify(err));
+      return;
+    }
+  };
 
   async function getAndSetMarkdown() {
     const entryRow = await getEntryByTripAndSlug(id, entrySlug);
@@ -226,10 +244,7 @@ export default function EntryMarkdownScreen() {
     // If nothing went wrong:
     setImageMigrationState("done");
 
-    await updateEntry(entry.id, {
-      // body_markdown is stored base64-encoded (as GitHub returns it)
-      body_markdown: btoa(editedMarkdown),
-    });
+    await saveEntryEdit(editedMarkdown);
     setMarkdown(editedMarkdown);
 
     // Wait a while then clear the state
@@ -304,9 +319,7 @@ export default function EntryMarkdownScreen() {
             <MarkdownEditor
               entryId={entry.id}
               markdown={markdown}
-              onMarkdownSave={() => {
-                console.log("todo");
-              }}
+              onMarkdownSave={(markdown) => saveEntryEdit(markdown)}
             />
           )}
         </ThemedView>
