@@ -61,7 +61,7 @@ export default function NewEntryMetadataForm() {
     if (!state.trip) {
       return (
         <ThemedText type="small" themeColor="textSecondary">
-          Error: trip couldn't load - cannot create new entry.
+          Error: trip could not load - cannot create new entry.
         </ThemedText>
       );
     }
@@ -145,6 +145,7 @@ export default function NewEntryMetadataForm() {
             {DIFFICULTIES.map((difficulty) => {
               return (
                 <Picker.Item
+                  key={difficulty}
                   label={
                     difficulty
                       ? difficulty[0].toUpperCase() + difficulty.slice(1)
@@ -167,6 +168,7 @@ export default function NewEntryMetadataForm() {
             {RATINGS.map((rating) => {
               return (
                 <Picker.Item
+                  key={rating}
                   label={
                     rating ? rating[0].toUpperCase() + rating.slice(1) : "N/A"
                   }
