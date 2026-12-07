@@ -3,7 +3,6 @@ import {
   FlatList,
   Image,
   Linking,
-  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -209,20 +208,11 @@ export default function ScratchScreen() {
               with a markdown + PNG committed atomically.
             </ThemedText>
 
-            <Pressable
+            <Button
               onPress={runGithubTest}
               disabled={githubState === "running"}
-              style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: "#208AEF" },
-                pressed && styles.pressed,
-                githubState === "running" && styles.disabled,
-              ]}
-            >
-              <ThemedText type="smallBold" style={styles.buttonLabel}>
-                {githubState === "running" ? "Running…" : "Run GitHub test"}
-              </ThemedText>
-            </Pressable>
+              label={githubState === "running" ? "Running…" : "Run GitHub test"}
+            />
 
             {githubLog.length > 0 && (
               <ThemedView type="backgroundElement" style={styles.logBox}>
@@ -235,11 +225,11 @@ export default function ScratchScreen() {
             )}
 
             {githubBranchUrl && (
-              <Pressable onPress={() => Linking.openURL(githubBranchUrl)}>
-                <ThemedText type="link" style={styles.resultLink}>
-                  View branch on GitHub →
-                </ThemedText>
-              </Pressable>
+              <Button
+                onPress={() => Linking.openURL(githubBranchUrl)}
+                label="View branch on GitHub →"
+                variant="secondary"
+              />
             )}
 
             {githubError && (
@@ -261,21 +251,11 @@ export default function ScratchScreen() {
               </ThemedText>{" "}
               and logs the public URL.
             </ThemedText>
-
-            <Pressable
+            <Button
               onPress={runR2Test}
               disabled={r2State === "running"}
-              style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: "#208AEF" },
-                pressed && styles.pressed,
-                r2State === "running" && styles.disabled,
-              ]}
-            >
-              <ThemedText type="smallBold" style={styles.buttonLabel}>
-                {r2State === "running" ? "Running…" : "Run R2 test"}
-              </ThemedText>
-            </Pressable>
+              label={r2State === "running" ? "Running…" : "Run R2 test"}
+            />
 
             {r2Log.length > 0 && (
               <ThemedView type="backgroundElement" style={styles.logBox}>
@@ -288,11 +268,12 @@ export default function ScratchScreen() {
             )}
 
             {r2PublicUrl && (
-              <Pressable onPress={() => Linking.openURL(r2PublicUrl)}>
-                <ThemedText type="link" style={styles.resultLink}>
-                  View uploaded file →
-                </ThemedText>
-              </Pressable>
+              <Button
+                onPress={() => Linking.openURL(r2PublicUrl)}
+                disabled={r2State === "running"}
+                label="View uploaded file →"
+                variant="secondary"
+              />
             )}
 
             {r2Error && (
@@ -348,18 +329,7 @@ export default function ScratchScreen() {
               ]}
             />
 
-            <Pressable
-              onPress={fetchPhotosFromDB}
-              style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: "#208AEF" },
-                pressed && styles.pressed,
-              ]}
-            >
-              <ThemedText type="smallBold" style={styles.buttonLabel}>
-                Fetch Photos from DB
-              </ThemedText>
-            </Pressable>
+            <Button onPress={fetchPhotosFromDB} label="Fetch Photos from DB" />
 
             {photosState.map((photo) => {
               return (

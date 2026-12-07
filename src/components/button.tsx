@@ -2,7 +2,6 @@ import { Pressable, StyleProp, StyleSheet, ViewStyle } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
 
 type ButtonProps = {
   label: string;
@@ -19,17 +18,14 @@ export function Button({
   disabled,
   style,
 }: ButtonProps) {
-  const theme = useTheme();
-  const isPrimary = variant === "primary";
-
   const variantPressableStyling = () => {
     switch (variant) {
       case "primary":
-        return styles.primary;
+        return primaryStyles;
       case "secondary":
-        return [styles.secondary, { borderColor: theme.backgroundElement }];
+        return secondaryStyles;
       case "danger":
-        return styles.danger;
+        return dangerStyles;
     }
   };
 
@@ -39,13 +35,16 @@ export function Button({
       disabled={disabled}
       style={({ pressed }) => [
         styles.base,
-        variantPressableStyling(),
+        variantPressableStyling().buttonBody,
         pressed && styles.pressed,
         disabled && styles.disabled,
         style,
       ]}
     >
-      <ThemedText type="smallBold" style={styles.label}>
+      <ThemedText
+        type="smallBold"
+        style={[styles.label, variantPressableStyling().label]}
+      >
         {label}
       </ThemedText>
     </Pressable>
@@ -59,16 +58,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  primary: {
-    backgroundColor: "#208AEF",
-  },
-  secondary: {
-    borderWidth: 1,
-  },
-  danger: {
-    color: "white",
-    backgroundColor: "red",
-  },
   label: {
     color: "white",
   },
@@ -78,4 +67,25 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.5,
   },
+});
+
+const primaryStyles = StyleSheet.create({
+  buttonBody: {
+    backgroundColor: "#2e2e2e",
+  },
+  label: {},
+});
+
+const secondaryStyles = StyleSheet.create({
+  buttonBody: {
+    backgroundColor: "#efb105",
+  },
+  label: {},
+});
+
+const dangerStyles = StyleSheet.create({
+  buttonBody: {
+    backgroundColor: "red",
+  },
+  label: {},
 });

@@ -14,6 +14,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { Button } from "./button";
 import { ThemedText } from "./themed-text";
 import { ThemedView } from "./themed-view";
 
@@ -77,36 +78,23 @@ export const PlacesSearchModal = (props: PlacesSearchModalProps) => {
         ]}
       />
       <ThemedView type="backgroundElement" style={styles.buttonRow}>
-        <Pressable
+        <Button
+          style={styles.rowButton}
           onPress={runSearchPlace}
           disabled={isSearching}
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: "#208AEF" },
-            pressed && styles.pressed,
-            isSearching && styles.disabled,
-          ]}
-        >
-          <ThemedText type="smallBold">
-            {isSearching ? "Searching…" : "Search"}
-          </ThemedText>
-        </Pressable>
-        <Pressable
+          label={isSearching ? "Searching…" : "Search"}
+        />
+        <Button
+          style={styles.rowButton}
+          variant="secondary"
           onPress={() => {
             if (!selectedPlace) return;
             props.onChoosePlace(selectedPlace);
             props.onClose();
           }}
           disabled={isSearching || !selectedPlace}
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: "#208AEF" },
-            pressed && styles.pressed,
-            (isSearching || !selectedPlace) && styles.disabled,
-          ]}
-        >
-          <ThemedText type="smallBold">Submit</ThemedText>
-        </Pressable>
+          label="Submit"
+        />
       </ThemedView>
     </>
   );

@@ -250,6 +250,7 @@ export default function TripScreen() {
           />
           <Button
             label={syncing ? "Sync In Progress.." : "Sync Trip Entries"}
+            variant="secondary"
             onPress={() => handleSyncEntries(trip)}
             style={styles.rowButton}
             disabled={loading}
