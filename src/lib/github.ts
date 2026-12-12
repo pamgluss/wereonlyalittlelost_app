@@ -60,7 +60,7 @@ async function expectOk(res: Response, label: string): Promise<void> {
 
 export async function fetchTripsFromRepo(opts: {
   pat: string;
-}): Promise<Array<GithubContentsAPIResp>> {
+}): Promise<GithubContentsAPIResp[]> {
   const pat = opts.pat;
 
   const directoryContents = await fetchDirectoryContentsFromRepo({
@@ -82,7 +82,7 @@ export async function fetchTripsFromRepo(opts: {
 export async function fetchDirectoryContentsFromRepo(opts: {
   pat: string;
   path: string | null;
-}): Promise<Array<GithubContentsAPIResp>> {
+}): Promise<GithubContentsAPIResp[]> {
   const { pat, path } = opts;
   let api = `${GITHUB_BASE_URL}/repos/${BLOG_OWNER}/${BLOG_REPO}/contents`;
   if (path) {

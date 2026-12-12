@@ -53,7 +53,7 @@ export const PlacesSearchModal = (props: PlacesSearchModalProps) => {
       const results = await searchPlaces({ apiKey, query, maxResults: 5 });
       setSearchResults(results);
       setIsSearching(false);
-    } catch (err) {
+    } catch {
       setIsSearching(false);
     }
   }

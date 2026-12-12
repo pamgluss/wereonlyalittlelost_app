@@ -1,6 +1,6 @@
 import { ThemedView } from "@/components/themed-view";
 import { styles } from "@/styles/styles";
-import Picker from "@expo/ui/community/picker";
+import { Picker } from "@expo/ui/community/picker";
 import { useState } from "react";
 import { Text, TextInput } from "react-native";
 import { Button } from "./button";
@@ -77,7 +77,7 @@ export default function MarkdownEditor(props: MarkdownEditorProps) {
         onValueChange={(value) => setEditorView(value)}
       >
         {EDITOR_OPTS.map((opt) => {
-          return <Picker.Item label={opt} value={opt} />;
+          return <Picker.Item key={opt} label={opt} value={opt} />;
         })}
       </Picker>
       {markdownView()}

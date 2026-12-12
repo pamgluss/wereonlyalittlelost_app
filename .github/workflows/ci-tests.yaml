@@ -27,3 +27,6 @@ jobs:
       # `npm test` runs jest in watch mode and never exits; test:ci runs once
       - name: Run tests
         run: npm run test:ci
+
+      - name: Run lint
+        run: npx expo lint -- --quiet # To hide warnings and display only errors
