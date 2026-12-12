@@ -41,7 +41,10 @@ Run Jest tests:
 
 ### Building
 
-TBD
+The app is only configured for my Android phone and not for distribution on the app store.
+
+Build with Expo and eas-cli:
+`npx eas-cli@latest build --platform android --profile preview`
 
 ### Other setup steps
 
