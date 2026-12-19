@@ -46,6 +46,24 @@ The app is only configured for my Android phone and not for distribution on the 
 Build with Expo and eas-cli:
 `npx eas-cli@latest build --platform android --profile preview`
 
+### Debugging
+
+For a preview build on a phone.
+
+Enable USB debugging on the phone itself, plug it into your laptop.
+
+```
+brew install android-platform-tools
+abd devices
+
+## Expected output
+List of devices attached
+H*********      device
+
+adb logcat -d -b crash
+adb logcat -d -s ReactNativeJS AndroidRuntime
+```
+
 ### Other setup steps
 
 - To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)

@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ScrollView, TextInput } from "react-native";
+import { Alert, ScrollView, TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
@@ -24,8 +24,13 @@ export default function HomeScreen() {
   const [saving, setSaving] = useState(false);
 
   const refresh = useCallback(async () => {
-    const rows = await listTrips();
-    setTrips(rows);
+    try {
+      const rows = await listTrips();
+      setTrips(rows);
+    } catch (err) {
+      Alert.alert("Couldnt' fetch trips", `Error: ${err}`);
+    }
+
     setLoading(false);
   }, []);
 

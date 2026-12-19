@@ -62,7 +62,7 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         slug TEXT NOT NULL UNIQUE,
         display_name TEXT NOT NULL,
-        created_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
       );
       CREATE TABLE IF NOT EXISTS entries (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
