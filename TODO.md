@@ -15,3 +15,5 @@
 - [x] You should be able to edit and delete posts
 - [] When you edit a post you should be able to add new photos and places
 - [] newEntry and editing an existing entry should reuse the component
+- [] When selecting photos, select which one will be the preview_image and write that to the frontmatter.
+- [] Some automated (?) way to get new builds to my actual phone periodically
